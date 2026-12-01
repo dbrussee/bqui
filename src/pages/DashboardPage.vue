@@ -103,16 +103,23 @@ const setCount = (row:any, status:string, setStyle:any, setHtml:any) => {
   }
   setHtml(countString)
 }
-const setEff = (row:any, setStyle:any, setHtml:any) => {
-  setStyle((td:HTMLTableCellElement) => {
-    const tr = td.closest("tr") as HTMLTableRowElement
-    if (!uStore.dashdata[row]) {
-      tr.style.display = "none"
-    } else {
-      tr.style.display = ""
-    }
-  })
-  const txt = B.format.effdat(row).toString()
+const setEff = (row:any, rn:number, setStyle:any, setHtml:any) => {
+  // setStyle((td:HTMLTableCellElement) => {
+  //   const tr = td.closest("tr") as HTMLTableRowElement
+  //   if (!uStore.dashdata[row]) {
+  //     tr.style.display = "none"
+  //   } else {
+  //     tr.style.display = ""
+  //   }
+  // })
+
+  const full = B.format.effdat(row).toString().split(" ") // ['Jan','2027']
+  let txt:string = full.join(" ") // 'Jan 2027'
+  if (rn > 0) {
+    const prior = B.format.effdat(monthsRange.value[rn-1])?.toString().split(" ") // ['Dec','2026']
+    // If same year... just show Month
+    if (full[1] == prior[1]) txt = full[0] as string
+  }
   setHtml(txt)
 }
 
@@ -121,10 +128,10 @@ const monthsRange = computed(() => {
   const today = new Date();
 
   // 1. Start on the 1st of the month, 3 months prior
-  const startDate = new Date(today.getFullYear(), today.getMonth() - 3, 1);
+  const startDate = new Date(today.getFullYear(), today.getMonth() - 2, 1);
 
   // 2. End 12 months past today (adjusting to cover that full month)
-  const endDate = new Date(today.getFullYear(), today.getMonth() + 18, 1);
+  const endDate = new Date(today.getFullYear(), today.getMonth() + 16, 1);
 
   // 3. Loop and push each month into the array
   const currentDate = new Date(startDate);
@@ -283,7 +290,7 @@ const myProspectsName = () => {
 </script>
 <template>
   <BTable class="centerme" :config="dashConfig" :rows="monthsRange">
-    <template #column_eff="{row, setStyle, setHtml}">{{ setEff(row, setStyle, setHtml) }}</template>
+    <template #column_eff="{row, rn, setStyle, setHtml}">{{ setEff(row, rn, setStyle, setHtml) }}</template>
     <template #column_total="{row, setStyle, setHtml}">{{ setTotalCount(row, setStyle, setHtml) }}</template>
     <template #column_INPROG="{row, setStyle, setHtml}">{{ setCount(row, 'INPROG', setStyle, setHtml) }}</template>
     <template #column_PENDING="{row, setStyle, setHtml}">{{ setCount(row, 'PENDING', setStyle, setHtml) }}</template>

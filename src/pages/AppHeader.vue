@@ -1,5 +1,6 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
+import logoURL from '/src/bcbc_logo.png?inline'
 import { ref, useId } from 'vue';
 import BTable from '@/components/B/BTable.vue';
 import BConfirm from '@/components/B/BConfirm.vue';
@@ -154,7 +155,7 @@ const openHistory = () => {
   <APIHistory ref="apiHistoryRef"/>
   <div class="container">
     <div style="padding-left: 2.5em; color: white;">
-      <BPopupImage ref="sysmenuRef" :disabled="!uStore.user" pos="B2R" heading="System Menu" src="/src/bcbc_logo.png"  style="position: absolute; height: 2.7em; top: .5em; left: .8em;">
+      <BPopupImage ref="sysmenuRef" :disabled="!uStore.user" pos="B2R" heading="System Menu" :src="logoURL"  style="position: absolute; height: 2.7em; top: .5em; left: .8em;">
         <BPopupMenuItem void icon="solid timeline_">Version {{app.version()}}
           <BInfo pos="R2B" :heading="'Application Ver ' + app.version()">
             <ul>
@@ -165,9 +166,20 @@ const openHistory = () => {
 
         </BPopupMenuItem>
         <BPopupMenuItem icon="solid list" @click="openHistory()">API History</BPopupMenuItem>
+        <BPopupMenuItem icon="camera">
+          <BConfirm pos="R" class="anchor"
+            @confirm="sysmenuRef?.close(); app.snapshot()">
+            Take Snapshot
+            <template #message>
+              The snapshot will pause for 3 seconds. Move your
+              cursor so hover effects will not show. Once the
+              snapshot is done, a notification will display.
+            </template>
+          </BConfirm>
+        </BPopupMenuItem>
         <BPopupMenuItem separator="top" icon="solid arrow-right-from-bracket_">
           <BConfirm
-            :warning="pStore.censusDirty ? 'You will lose unsaved census changes!' : ''"
+            :warning="(pStore.censusDirty || pStore.isProspectDirty) ? 'You will lose unsaved changes!' : ''"
             class="anchor"
             pos="R" @confirm="sysmenuRef?.close(); uStore.logout()">Logout?
             <template #message>
@@ -196,7 +208,7 @@ const openHistory = () => {
                   <div class="buttonbar">
                     <BConfirm
                         @confirm="removeMeFromRecents()"
-                        :warning="pStore.censusDirty ? 'You will lose unsaved census changes!' : ''"
+                        :warning="(pStore.censusDirty || pStore.isProspectDirty) ? 'You will lose unsaved changes!' : ''"
                         icon="solid eject"
                         width="30em"
                         pos="L2B"
@@ -240,7 +252,7 @@ const openHistory = () => {
               <BPopup
                 class="anchor anchor-in-header" pos="B" icon="bookmark_" ref="favesPopover">Bookmarks<template #body>
                   <BTable :config="cfgFaves" :rows="uStore.user.faves" />
-                  <span v-if="pStore.censusDirty" style="color:red">You will lose unsaved census changes!</span>
+                  <span v-if="pStore.censusDirty || pStore.isProspectDirty" style="color:red">You will lose unsaved changes!</span>
                 </template>
               </BPopup>&nbsp;
               <BButton

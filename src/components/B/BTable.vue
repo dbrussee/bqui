@@ -241,6 +241,7 @@ const handleKeyDown = (event:KeyboardEvent) => {
 const isPicked = (rowval:any):boolean => {
   return toRaw(props.config.pickedRow) == toRaw(rowval)
 }
+
 </script>
 
 

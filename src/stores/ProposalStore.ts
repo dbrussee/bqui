@@ -58,15 +58,15 @@ export const proposalStore = defineStore("proposalStore", () => {
     useToast().addToast(`Proposal successfully created`)
     return found
   }
-  function deleteProposal(id:number):void {
+  async function deleteProposal(id:number) {
     const fetcher = new BQAPIFetcher()
-    fetcher.callHonoAPI(`/proposal/${id}`, 'DELETE').then(() => {
-      currentProposal.value = null
-      proposaldata.value = fetcher.resp.eff_dates
-      useToast().addToast(`Proposal successfully deleted`)
-      const pStore = appProspectStore()
-      if (pStore.prospect) pStore.getProspect(pStore.prospect.id, false);
-    })
+    await fetcher.callHonoAPI(`/proposal/${id}`, 'DELETE')
+    currentProposal.value = null
+    proposaldata.value = fetcher.resp.eff_dates
+    useToast().addToast(`Proposal successfully deleted`)
+    await getProposals()
+    // const pStore = appProspectStore()
+    // if (pStore.prospect) pStore.getProspect(pStore.prospect.id, false);
   }
   function renameProposal(proposal_id:number, newName:string):void {
     const body = {

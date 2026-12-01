@@ -8,28 +8,24 @@ import { proposalStore } from "@/stores/ProposalStore.ts";
 const ppStore = proposalStore()
 import { appUserStore } from "@/stores/AppUserStore.ts";
 const uStore = appUserStore()
+import { appPageStore } from "@/stores/PageStore.ts";
+const pageStore = appPageStore()
 import { B } from "@/composables/BUtils";
-import { useId, ref, toRaw, watch, onMounted, onUpdated } from "vue";
+import { useId, toRaw } from "vue";
 import BIcon from "@/components/B/BIcon.vue";
 import BButton from "@/components/B/BButton.vue";
-import type { Iprospect } from "@/types/prospect.schema.ts";
 import BConfirm from "@/components/B/BConfirm.vue";
-
-const cloneProspect = (p: typeof pStore.prospect):any => {
-  if (!p) return
-  const clone = structuredClone(toRaw(p))
-  return clone
-}
 
 const handler = {
   popId: useId(),
   save() {
+    if (!pStore.isProspectDirty) return
     // pStore.prospect = {...this.pclone.value as Iprospect}
     pStore.updateProspect(pStore.prospect)
     // this.pclone.value = cloneProspect(pStore.prospect)
   },
   reset() {
-    pStore.reloadProspect()
+    pStore.resetProspectDetails()
     // this.pclone.value = cloneProspect(pStore.prospect)
   },
   deleteProspect() {
@@ -40,6 +36,37 @@ const prospectCSZ = (prosp:any) => {
   let cnty = prosp.county
   if (!cnty) cnty = "<span style='color:silver;'>No County</span>"
   return `${prosp.city}, ${prosp.state_cd}&nbsp; ${prosp.zip_cd} <i style='font-size: .9em'>(${cnty})</i>`
+}
+function getCensusCount():string {
+  let msg = "Unknown"
+  if (!pStore.prospect?.id) {
+    msg = "No Prospect"
+  } else if (pStore.censusWorking) {
+    msg = pStore.censusWorking
+  } else if (pStore.prospect.census) {
+    if (pStore.prospect.census.length == 0) {
+      msg = "None"
+    } else {
+      let gtotal = 0
+      pStore.prospect.census.forEach((sub:any) => {
+        gtotal++
+        gtotal += sub.deps.length
+      })
+      if (gtotal == pStore.prospect.census.length) {
+        msg = `${gtotal} ${B.format.plural(gtotal, 'Sub')}`
+      } else {
+        msg = `${pStore.prospect.census.length} ${B.format.plural(pStore.prospect.census.length, 'Sub')}, ${gtotal} Total`
+      }
+    }
+  }
+  // if (prospectStore.censusDirty) msg += " <i class='fa-solid fa-floppy-disk' style='color: red; font-size: 1.2em;' />"
+  return msg
+}
+function getProspectQuotes():string {
+  if (!pStore.prospect?.id) return "No Prospect"
+  if (pStore.prospWorking != null) return pStore.prospWorking as string
+  const distinctCount = new Set(pStore.quotes.map(item => item.effdat)).size;
+  return `${B.format.valueWithUnits(pStore.quotes.length, "Quote")}, ${B.format.valueWithUnits(distinctCount, 'Eff Date')}`
 }
 
 function getProposalsCount():string {
@@ -79,29 +106,29 @@ function getProposalsCount():string {
     </ul>
   </div>
   <div class="fieldset-container">
-    <fieldset v-if="pStore.prospect && pStore.prospect">
-      <legend>Prospect Details #{{ pStore.prospect.id }}</legend>
+    <div v-if="pStore.prospect && pStore.prospect">
+      <div class="titlebar">Prospect Details #{{ pStore.prospect.id }}</div>
       <form @submit.prevent.stop="handler.save()" style="width:100%">
         <button type="submit" hidden></button>
         <table class="form-table" style="width: 100%">
           <tbody>
-            <tr><th style="width:5em;">Name:</th><td><input :readonly="uStore.isUserReadOnly()" name="grpname" style="width: 100%;" v-model="pStore.prospect.name"></td></tr>
-            <tr><th>DBA:</th><td><input :readonly="uStore.isUserReadOnly()" name="dba" style="width: 100%;" v-model="pStore.prospect.dba"></td></tr>
-            <tr><th>Contact:</th><td><input :readonly="uStore.isUserReadOnly()" name="grpcontact" style="width: 100%;" v-model="pStore.prospect.contact"></td></tr>
-            <tr><th>Email:</th><td><input :readonly="uStore.isUserReadOnly()" name="grpemail" style="width: 100%;" v-model="pStore.prospect.email"></td></tr>
-            <tr><th>Phone:</th><td><input :readonly="uStore.isUserReadOnly()" name="grpphone" style="width: 100%;" v-model="pStore.prospect.phone"></td></tr>
-            <tr><th>Eligible:</th><td><input :readonly="uStore.isUserReadOnly()" name="estimate" style="width: 5em;" v-model.number="pStore.prospect.subs_estimate">
-              <span class="info">(estimate) Census: {{ B.format.valueWithUnits(pStore.prospect.census?.length ?? 0, 'sub') }}</span>
+            <tr><th style="width:5em;">Name:</th><td><input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpname" style="width: 100%;" v-model="pStore.prospect.name"></td></tr>
+            <tr><th>DBA:</th><td><input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="dba" style="width: 100%;" v-model="pStore.prospect.dba"></td></tr>
+            <tr><th>Contact:</th><td><input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpcontact" style="width: 100%;" v-model="pStore.prospect.contact"></td></tr>
+            <tr><th>Email:</th><td><input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpemail" style="width: 100%;" v-model="pStore.prospect.email"></td></tr>
+            <tr><th>Phone:</th><td><input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpphone" style="width: 100%;" v-model="pStore.prospect.phone"></td></tr>
+            <tr><th>Eligible:</th><td><input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="estimate" style="width: 5em;" v-model.number="pStore.prospect.subs_estimate">
+              <span class="info">(estimate)</span>
             </td></tr>
-            <tr><th>Address:</th><td><input :readonly="uStore.isUserReadOnly()" name="grpaddr1" style="width: 100%;" v-model="pStore.prospect.addr1"></td></tr>
-            <tr><th></th><td><input :readonly="uStore.isUserReadOnly()" name="grpaddr2" style="width: 100%;" v-model="pStore.prospect.addr2"></td></tr>
+            <tr><th>Address:</th><td><input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpaddr1" style="width: 100%;" v-model="pStore.prospect.addr1"></td></tr>
+            <tr><th></th><td><input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpaddr2" style="width: 100%;" v-model="pStore.prospect.addr2"></td></tr>
             <tr><th></th><td>
-              <input :readonly="uStore.isUserReadOnly()" name="grpcity" style="width: 10em; margin-right: .3em;" v-model="pStore.prospect.city">
-              <input :readonly="uStore.isUserReadOnly()" name="grpstate" style="width: 3em; margin-right: .3em;" v-model="pStore.prospect.state_cd">
-              <input :readonly="uStore.isUserReadOnly()" name="grpzip" style="width: 6em;" v-model="pStore.prospect.zip_cd">
+              <input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpcity" style="width: 10em; margin-right: .3em;" v-model="pStore.prospect.city">
+              <input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpstate" style="width: 2.5em; margin-right: .3em;" v-model="pStore.prospect.state_cd">
+              <input autocomplete="off" :readonly="uStore.isUserReadOnly()" name="grpzip" style="width: 5em;" v-model="pStore.prospect.zip_cd">
             </td></tr>
 
-            <tr><th>Agent:</th><td><input class="info" :value="pStore.prospect.agent_id" readonly/></td></tr>
+            <tr><th>Agent:</th><td class="info">{{ pStore.prospect.agent_id }}</td></tr>
             <tr><td colspan="2"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
             <tr><th>Created:</th><td class="info">{{ B.format.ts(pStore.prospect.crttms) }} by {{ pStore.prospect.crtusr }}</td></tr>
             <tr><th>Updated:</th><td class="info">{{ B.format.ts(pStore.prospect.updtms) }} by {{ pStore.prospect.updusr }}</td></tr>
@@ -110,21 +137,35 @@ function getProposalsCount():string {
         </table>
       </form>
       <div class="buttonbar" style="margin-top: .5em;">
-        <BConfirm v-if="uStore.getUserRightValue('GROUP_DELETE') == 'Y'" @confirm="handler.deleteProspect()" :disabled="pStore.quotes.length > 0" class="anchor" icon="#red trash-can" style="float:left" pos="T2R"></BConfirm>
-        <BConfirm v-if="!uStore.isUserReadOnly()" pos="T" class="anchor" style="margin-right: .6em;" @confirm="handler.reset()" icon="solid angles-left" gapright>Reset</BConfirm>
-        <BButton v-if="!uStore.isUserReadOnly()" type="button" @click="handler.save()" class="modern" icon="floppy-disk_"> Save Changes</BButton>
+        <BConfirm v-if="uStore.getUserRightValue('GROUP_DELETE') == 'Y'" @confirm="handler.deleteProspect()" :disabled="pStore.quotes.length > 0" class="anchor" icon="#red trash-can" style="float:left" pos="T2R">
+          <template #message>
+            <ul>
+              <li>You are granted the right to delete prospects</li>
+              <li>There are no quotes related to this prospect</li>
+            </ul>
+            <p>This prospect will be <b style="color:red"><u>permanently</u></b> deleted!.</p>
+            <p style="color:sienna"><BIcon icon="#red solid warning">This cannot be undone!</BIcon></p>
+          </template>
+        </BConfirm>
+        <BConfirm v-if="!uStore.isUserReadOnly()" :disabled="!pStore.isProspectDirty" pos="T" class="anchor" style="margin-right: .6em;" @confirm="handler.reset()" icon="solid angles-left" gapright>Reset</BConfirm>
+        <BButton v-if="!uStore.isUserReadOnly()" :disabled="!pStore.isProspectDirty" @click="handler.save()" class="modern" icon="floppy-disk_">Save Changes</BButton>
       </div>
-    </fieldset>
-    <fieldset v-if="pStore.prospect && pStore.prospect" style="margin-top: 0;">
-      <legend>General Information</legend>
+    </div>
+    <div v-if="pStore.prospect && pStore.prospect" style="margin-top: 0;">
+      <div class="titlebar">General Information</div>
+      <!-- <legend>General Information</legend> -->
       <table class="form-table">
         <tbody>
-          <tr><th>REVA:</th><td>Not Enrolled</td></tr>
-          <tr><th>Enrolled:</th><td>{{ B.format.ts(pStore.prospect.enroll_date) }}</td></tr>
-          <tr><th>Proposals:</th><td>{{ getProposalsCount() }}</td></tr>
+          <tr><th>Size:</th><td>{{ B.codeToText.grptyp(pStore.prospect.group_type) }} {{ B.codeToText.segment(pStore.prospect.size_cd) }}</td></tr>
+          <tr v-if="pStore.prospect.group_type == 'SG'"><th>REVA:</th><td>Not Enrolled</td></tr>
+          <tr v-if="pStore.prospect.enroll_date"><th>Enrolled:</th><td>For {{ B.format.effdat(pStore.prospect.enroll_date) }}<br/>On {{ B.format.ts(pStore.prospect.enrolled_ts) }}</td></tr>
+          <tr><td colspan="2">&nbsp;</td></tr>
+          <tr><th>Census:</th><td>[ <BIcon :icon="pStore.censusDirty ? '#red solid people-group' : 'solid people-group'" @click="pageStore.setPage('CENSUS')"> ] {{ getCensusCount() }}</BIcon></td></tr>
+          <tr><th>Quotes:</th><td>[ <BIcon icon='solid quote-right' @click="pageStore.setPage('QUOTES')"> ] {{ getProspectQuotes() }}</BIcon></td></tr>
+          <tr><th>Proposals:</th><td>[ <BIcon icon='file-pdf' @click="pageStore.setPage('PROPOSALS')"> ] {{ getProposalsCount() }}</BIcon></td></tr>
         </tbody>
       </table>
-    </fieldset>
+    </div>
   </div>
 </template>
 <style lang="css" scoped>
@@ -152,13 +193,13 @@ fieldset {
 .fieldset-container {
   display: flex;           /* Required to put child fieldsets side by side */
   align-items: flex-start; /* Aligns fieldsets cleanly at the top */
-  gap: .3rem;
+  gap: 1rem;
   width: 100%;
   box-sizing: border-box;
 }
 
 /* 2. Side-by-Side Fieldsets */
-.fieldset-container > fieldset {
+.fieldset-container > div {
   flex: 1 1 0%;            /* Grow and shrink equally from a 0px basis */
   min-inline-size: 0;      /* Overrides browser's min-content lock on <fieldset> */
   min-width: 0;

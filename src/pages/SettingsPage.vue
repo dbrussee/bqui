@@ -197,7 +197,7 @@ const getRightLongDescription = ():string => {
             <tr><td colspan="2" style="text-align: center; padding-top: .5em;">
               <BConfirm
                 icon="solid arrow-right-from-bracket_"
-                :warning="pStore.censusDirty ? 'You will lose unsaved census changes!' : ''"
+                :warning="(pStore.censusDirty || pStore.isProspectDirty) ? 'You will lose unsaved changes!' : ''"
                 class="anchor"
                 pos="T" @confirm="uStore.logout()">Logout?
                 <template #message>

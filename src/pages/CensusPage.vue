@@ -239,9 +239,9 @@ const hardSpace = (txt:string):string => {
 <template>
   <div class="drop_menu">
     <span v-if="!pStore.prospect">No Prospect Selected</span>
-    <BConfirm v-if="pStore.prospect" :bypass="!pStore.censusDirty" class="anchor" width="20em" @confirm="pStore.getCensus()" icon="solid rotate-left_">Reload
+    <BConfirm v-if="pStore.prospect" :bypass="!pStore.censusDirty || !pStore.isProspectDirty" class="anchor" width="20em" @confirm="pStore.getCensus()" icon="solid rotate-left_">Reload
       <template #message>
-        <span style="color: red;">You will lose unsaved census changes!</span><p>Are you sure?</p>
+        <span style="color: red;">You will lose unsaved changes!</span><p>Are you sure?</p>
       </template>
     </BConfirm>&nbsp;
     <BButton v-if="pStore.prospect" class="modern" icon="solid user-plus_" @click="newSub()">Add Subscriber</BButton>&nbsp;

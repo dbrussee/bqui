@@ -2,6 +2,8 @@
 import BQAPIFetcher from '@/components/BQAPI'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { toBlob } from 'html-to-image'
+import { useToast } from '../composables/useToast'
 
 export const appStore = defineStore('qppStore', () => {
   const apiHistory = ref<any[]>([])
@@ -38,5 +40,46 @@ export const appStore = defineStore('qppStore', () => {
     })
   }
 
-  return { initialize, vers, version, versionDescription, config, apiHistory }
+  const snapshot = () => {
+    window.setTimeout( async () => {
+      const blob = await toBlob(document.documentElement, {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        pixelRatio: window.devicePixelRatio || 1
+      });
+      if (!blob) return false
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob })
+      ]);
+      useToast().addToast("Snapshot is now on clipboard", "info")
+    }, 3000)
+  }
+  const snapshotThing = async (el:Element) => {
+    const w = el.scrollWidth
+    const h = el.scrollHeight
+    const blob = await toBlob(el as HTMLElement, {
+      width: w,
+      height: h,
+      pixelRatio: window.devicePixelRatio || 1,
+      style: {
+        margin: '0',
+        inset: '0',
+        position: 'static',
+        transform: 'none',
+        width: `${w}px`,
+        height: `${h}px`,
+        maxWidth: 'none',
+        maxHeight: 'none',
+        overflow: 'visible'
+      },
+    });
+    if (!blob) return false
+    await navigator.clipboard.write([
+      new ClipboardItem({ 'image/png': blob })
+    ]);
+    useToast().addToast("Snapshot is now on clipboard", "info")
+  }
+
+  return { initialize, vers, version, versionDescription, config, apiHistory,
+    snapshot, snapshotThing }
 })

@@ -17,7 +17,7 @@ const pStore = appProspectStore();
       Logout&hellip;
       <template #message>
         Log out user '{{ uStore.user.id }}'
-        <p v-if="pStore.censusDirty" style="color:red">You will lose unsaved census changes!</p>
+        <p v-if="pStore.censusDirty || pStore.isProspectDirty" style="color:red">You will lose unsaved changes!</p>
       </template>
     </BConfirm>
   </span>

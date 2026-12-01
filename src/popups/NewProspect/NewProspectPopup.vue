@@ -36,7 +36,7 @@ const prosp = reactive({
         </tbody>
       </table>
       <div class="buttonbar">
-        <span v-if="pStore.censusDirty" style="float:left; color:red">You will lose unsaved census changes!</span>
+        <span v-if="pStore.isProspectDirty || pStore.censusDirty" style="float:left; color:red">You will lose unsaved changes!</span>
         <BButton :disabled="pStore.prospWorking != null" type="button" class="anchor" icon="#red solid x" @click="closeNewProspect()">Cancel</BButton>&nbsp;
         <BButton :disabled="pStore.prospWorking != null" type="submit" class="action" icon="square-plus_">Create Prospect</BButton>
       </div>

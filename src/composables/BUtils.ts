@@ -28,6 +28,23 @@ export const B = {
     return d
   },
   codeToText: {
+    segment: (code:string) => {
+      switch (code) {
+        case '1': return '1-5'
+        case '6': return '6-50'
+        case '51': return '51-99'
+        case '100': return '100-249'
+        case '250': return '250+'
+        default: return 'Unknown'
+      }
+    },
+    grptyp: (group_type:string) => {
+      switch (group_type) {
+        case 'SG': return 'Small Group'
+        case 'LG': return 'Large Group'
+        default: return 'Unknown'
+      }
+    },
     /**
      * converts Rating LOB code to object with descr and quote type (family)
      *

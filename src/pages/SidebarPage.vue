@@ -87,7 +87,7 @@ function getCensusCount():string {
         :working="uStore.dashworking"
         :shortname="'Dashboard'" />
     <SidebarItem @click="pageStore.page = 'PROSPECT'" :current="pageStore.page == 'PROSPECT'"
-        icon="solid shop_"
+        :icon="pStore.isProspectDirty ? '#red solid shop_' : 'solid shop_'"
         :working="pStore.prospWorking"
         :shortname="`Prospect<span style='font-size: .8em;'>${ getProspectID() }</span>`"
         :longname="getProspectName()" />

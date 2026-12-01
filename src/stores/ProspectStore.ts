@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { defineStore } from "pinia";
 import BQAPIFetcher from "@/components/BQAPI";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { B } from "@/composables/BUtils";
 import { appUserStore } from "./AppUserStore";
 import { proposalStore } from "./ProposalStore";
@@ -138,7 +138,22 @@ export const appProspectStore = defineStore("appProspectStore", () => {
     if (prospect.value == null) return
     return getProspect(prospect.value.id, false)
   }
+  async function resetProspectDetails() {
+    if (prospect.value == null) return
+    const t = originalProspect.value
+    const p = prospect.value
+    p.dba = t.dba; p.name = t.name, p.grpnum = t.grpnum
+    p.city = t.city; p.state_cd = t.state_cd, p.zip_cd = t.zip_cd
+    p.addr1 = t.addr1; p.addr2 = t.addr2, p.county = t.county
+    p.email = t.email; p.contact = t.contact
+    p.size_cd = t.size_cd; p.subs_estimate = t.subs_estimate
+    p.group_type = t.group_type
+    prospect.value = p
+    return p
+    // return getProspect(prospect.value.id, false)
+  }
 
+  const originalProspect:any = ref("No Prospect Yet")
   async function getProspect(pid: number, registerRecent: boolean = false) {
     proposalStore().proposaldata = {}
     prospect.value = null;
@@ -160,6 +175,9 @@ export const appProspectStore = defineStore("appProspectStore", () => {
     }
     prospect.value = fetcher.resp.prosp
     if (prospect.value == null) return
+    // Save Base prospect info to see if it is dirty later
+    originalProspect.value = justProspectData(prospect.value)
+
     appUserStore().getDashboard()
     proposalStore().getProposals()
 
@@ -180,6 +198,25 @@ export const appProspectStore = defineStore("appProspectStore", () => {
         }
       })
     }
+  }
+  const isProspectDirty = computed(() => {
+    const curr = justProspectData(prospect.value)
+    const orig = originalProspect.value
+    return JSON.stringify(curr) !== JSON.stringify(orig)
+  })
+  const justProspectData = (prosp:any):any => {
+    const temp = {...prospect.value}
+    delete temp.last_quote
+    delete temp.last_quote_id
+    delete temp.enroll_date
+    delete temp.agent_id
+    delete temp.size_cd
+    delete temp.updusr
+    delete temp.updtms
+    delete temp.crtusr
+    delete temp.crttms
+    delete temp.census
+    return temp
   }
   const sortCensus = (original:any[]):any[] => {
     for (const sub of original) {
@@ -278,6 +315,7 @@ export const appProspectStore = defineStore("appProspectStore", () => {
       if (!prospect.value) return
       if (!prospect.value.id) return
       prospect.value.census = [...curCensus]
+      originalProspect.value = justProspectData(prospect.value)
       const userStore = appUserStore()
       if (!userStore.user) return
       userStore.user.recents[0].name = prospect.value.name
@@ -556,7 +594,7 @@ export const appProspectStore = defineStore("appProspectStore", () => {
     prospWorking, censusWorking, meta, issue,
     censusDirty, getCensus, updateCensus, importCensus, exportCensus,
     quotes,
-    prospect, createProspect, updateProspect, getProspect, reloadProspect,
+    prospect, isProspectDirty, createProspect, updateProspect, getProspect, reloadProspect, resetProspectDetails,
     searchProspects, searchResults, searchParameters, clearSearchParameters,
     deleteProspect,
     refreshQuote,

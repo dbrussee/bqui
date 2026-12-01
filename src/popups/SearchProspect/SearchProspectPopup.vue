@@ -111,7 +111,7 @@ const headingText = ():string => {
     </form>
     <BTable :config="cfgSearchResults" :rows="pStore.searchResults" />
     <div class="buttonbar">
-      <span v-if="pStore.censusDirty" style="float:left; color:red">You will lose unsaved census changes!</span>
+      <span v-if="pStore.isProspectDirty || pStore.censusDirty" style="float:left; color:red">You will lose unsaved changes!</span>
       <BButton type="button" class="anchor" gapright icon="#red solid x" @click="closeSearch()">Cancel</BButton>
       <BButton type="button" @click="loadProspect(cfgSearchResults.pickedRow.id)" :disabled="!cfgSearchResults.pickedRow" class="modern" icon="solid check">Load</BButton>
     </div>

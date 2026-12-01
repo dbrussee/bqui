@@ -267,9 +267,18 @@ onMounted(() => {
           </td>
         </tr>
         <tr><th>Quote Summary:</th>
-          <td colspan="4">{{ quotesSummary.total }}
+          <td colspan="3">{{ quotesSummary.total }}
             {{ quotesSummary.ready == '' ? '' : ' - ' }}
             <BIcon v-if="quotesSummary.icon != ''" :icon="quotesSummary.icon"/>{{ quotesSummary.ready }}
+          </td>
+          <td style="text-align: right;">
+            <BConfirm v-if="ppStore.currentProposal?.quotes.length == 0" class="anchor" pos="B2L" icon="#red trash-can_" @confirm="proposalHandler.delete">Delete Proposal?
+              <template #message>
+                Delete this proposal?
+                <p style='color:red'>This cannot be undone</p>
+              </template>
+            </BConfirm>&nbsp;
+
           </td>
         </tr>
       </tbody>
@@ -293,13 +302,6 @@ onMounted(() => {
         >Toggle</BButton>
         <BButton @click="proposalHandler.showOptions()" :disabled="quotesSummary.counts.total == 0" icon="file-pdf_" class="modern" gapleft gapright>Generate PDF...</BButton>
         <BConfirm class="modern" :disabled="quotesSummary.counts.total == 0 || quotesSummary.counts.not_ready > 0" icon="thumbs-up_" pos="T">Enroll Proposal?</BConfirm>
-        <BConfirm class="modern" style="float: right" :disabled="ppStore.currentProposal?.quotes.length != 0" pos="T2L" icon="#red trash-can_" @confirm="proposalHandler.delete">Delete Proposal?
-          <template #message>
-            Delete this proposal?
-            <p style='color:red'>This cannot be undone</p>
-          </template>
-        </BConfirm>&nbsp;
-
       </template>
     </BTable>
 
