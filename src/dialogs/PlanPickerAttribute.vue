@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BIcon from '@/components/B/BIcon.vue';
+import { B } from '@/composables/BUtils';
 import { computed, inject, ref, type PropType } from 'vue';
 
 const emit = defineEmits(["change"])
@@ -31,10 +32,11 @@ const valuesList = computed(() => {
     // Get this plan's attribute value for the attribute in question
     const attr = pln.attrs[props.attr.id]
     if (attr) { // Oh my... plan may not have attribute :(
-      if (!list[attr.value]) {
-        list[attr.value] = {plans:[], picked:false, active:true}
+      let val = attr.value
+      if (!list[val]) {
+        list[val] = {plans:[], struct:attr.struct,  picked:false, active:true}
       }
-      list[attr.value].plans.push(pln.plncod)
+      list[val].plans.push(pln.plncod)
     }
   })
   return list
@@ -106,7 +108,9 @@ const pickValue = (val:string, data:any) => {
       <template v-for="(data, val, index) of valuesList" :key="index" >
       <tr v-if="showRow(data, val as string)">
         <td class="val" @click="pickValue(val as string, data)">
-          <BIcon :icon="cbIcon(data, val as string)" /> {{ val }} ({{ data.plans.length }})<br/>
+          <BIcon :icon="cbIcon(data, val as string)" />
+            {{ val }}{{ B.codeToText.attrStructure(data.struct) }}<br/>
+            <!-- ({{ data.plans.length }}) -->
         </td>
       </tr>
       </template>

@@ -67,7 +67,7 @@ export const QuoteStore = defineStore('QuoteStore', () => {
       effdat: fromQuote ? fromQuote.effdat : B.format.dateMMDDYYYY(B.firstOfMonth(1)),
       grandfathered: false, mass_compliant: false,
       nonstd: 'N', funding: 'FI', rlob: '',
-      med_plan: 'M_NOPLN', dru_plan: 'R_NOPLN', vis_plan: 'V_NOPLN', den_plan: 'D_NOPLN',
+      med_plan: '', dru_plan: '', vis_plan: '', den_plan: '',
       crtusr: '', crttms: new Date(), updusr: '', updtms: new Date()
     }
     // console.dir(q)
@@ -75,25 +75,6 @@ export const QuoteStore = defineStore('QuoteStore', () => {
     return q
   }
 
-  // const blankQuote = (qtype:string, pid:number, pname:string):void => {
-  //   quote.value = {
-  //     id: -1,
-  //     descr: '',
-  //     prospect_id: pid,
-  //     prospect_name: pname,
-  //     status: 'NEW',
-  //     size_cd: '',
-  //     qtype: qtype,
-  //     effdat: B.firstOfMonth(1),
-  //     grandfathered: false,
-  //     mass_compliant: false,
-  //     nonstd: 'N',
-  //     rlob: '',
-  //     funding: 'FI',
-  //     med_plan: 'M_NOPLN', dru_plan: 'R_NOPLN', vis_plan: 'V_NOPLN', den_plan: 'D_NOPLN',
-  //     crtusr: '', crttms: new Date(), updusr: '', updtms: new Date()
-  //   }
-  // }
   const deleteQuote = async (quote:Iquote) => {
     B.working.set(working, "Deleting Quote...")
     const fetcher = await new BQAPIFetcher().callAPI(`/quote/${quote.id}`, 'DELETE')

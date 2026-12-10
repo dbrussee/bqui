@@ -13,7 +13,6 @@ import { QuoteStore } from '@/stores/QuoteStore';
 const qStore = QuoteStore()
 const localQuote = inject<Ref<Iquote> | null>('sharedLocalQuote', null)
 const getPlansAndAttributes = inject('sharedGetPlansAndAttributes')
-const quotePlans = inject('sharedQuotePlans') as any
 const quoteAttrs = inject('sharedQuoteAttrs') as any
 const allPlans = inject('sharedAllPlans') as any
 
@@ -137,32 +136,36 @@ const canSubmit = computed(() => {
           <label><input @click="getPlansAndAttributes()" :disabled="uStore.isUserReadOnly()" type='radio' name="nonstd_value" v-model="localQuote.nonstd" value='C'> Custom</label>
         </td>
       </tr>
-      <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.6em;"/></td></tr>
+      <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
       <template v-if="localQuote.qtype == 'MED'">
         <tr>
           <th :style="{color:!localQuote.med_plan ? 'red' : ''}">Medical Plan:</th>
           <td>
-            <BButton :icon="B.codeToText.qtypeIcon('MED')" :class="localQuote.med_plan == '' ? 'bad' : 'modern'" @click="handler.editPlan('MED')">{{ localQuote.med_plan ? localQuote.med_plan : 'Pick Plan...' }}</BButton>
+            <span class="anchor" @click="handler.editPlan('MED')">{{ localQuote.med_plan ? localQuote.med_plan : 'Pick Plan' }}...</span>
+            <span v-if="localQuote.med_plan == ''" style="color: red;"> ** Required to submit</span>
           </td>
         </tr>
-        <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.6em;"/></td></tr>
+        <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
         <tr>
           <th :style="{color:!localQuote.dru_plan ? 'red' : ''}">Drug Plan:</th>
           <td>
-            <BButton :icon="B.codeToText.qtypeIcon('DRU')" :class="localQuote.dru_plan == '' ? 'bad' : 'modern'" @click="handler.editPlan('DRU')">{{ localQuote.dru_plan ? localQuote.dru_plan : 'Pick Plan...' }}</BButton>
+            <span class="anchor" @click="handler.editPlan('DRU')">{{ localQuote.dru_plan ? localQuote.dru_plan : 'Pick Plan' }}...</span>
+            <span v-if="localQuote.dru_plan == ''" style="color: red;"> ** Required to submit</span>
           </td>
         </tr>
       </template>
       <tr v-if="localQuote.qtype == 'DEN'">
         <th :style="{color:!localQuote.den_plan ? 'red' : ''}">Dental Plan:</th>
         <td colspan="3">
-            <BButton :icon="B.codeToText.qtypeIcon('DEN')" :class="localQuote.den_plan == '' ? 'bad' : 'modern'" @click="handler.editPlan('DEN')">{{ localQuote.den_plan ? localQuote.den_plan : 'Pick Plan...' }}</BButton>
+            <span class="anchor" @click="handler.editPlan('DEN')">{{ localQuote.den_plan ? localQuote.den_plan : 'Pick Plan' }}...</span>
+            <span v-if="localQuote.den_plan == ''" style="color: red;"> ** Required to submit</span>
         </td>
       </tr>
       <tr v-if="localQuote.qtype == 'VIS'">
         <th :style="{color:!localQuote.vis_plan ? 'red' : ''}">Vision Plan:</th>
         <td colspan="3">
-            <BButton :icon="B.codeToText.qtypeIcon('VIS')" :class="localQuote.vis_plan == '' ? 'bad' : 'modern'" @click="handler.editPlan('VIS')">{{ localQuote.vis_plan ? localQuote.vis_plan : 'Pick Plan...' }}</BButton>
+            <span class="anchor" @click="handler.editPlan('VIS')">{{ localQuote.vis_plan ? localQuote.vis_plan : 'Pick Plan' }}...</span>
+            <span v-if="localQuote.vis_plan == ''" style="color: red;"> ** Required to submit</span>
        </td>
       </tr>
 

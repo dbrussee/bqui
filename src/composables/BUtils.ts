@@ -182,6 +182,14 @@ export const B = {
         case "WEL": return "solid spa_";
         default: return "";
       }
+    },
+    attrStructure: (code:string) => {
+      switch (code) {
+        case "cpy": return " copayment";
+        case "cad": return " copay after deductible";
+        case "coin": return " coinsurance";
+        default: return "";
+      }
     }
   },
   ifNull: (value: any, ifNull:any) => {
