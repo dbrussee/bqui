@@ -127,6 +127,16 @@ button.bad {
     background-color: red;
   }
 }
+button.good {
+  color: white;
+  background-color: limegreen;
+  border: 1px solid limegreen;
+  /* border-color: salmon; */
+  /* border: none; */
+  &:hover {
+    background-color: lime;
+  }
+}
 pre {
   white-space: pre-wrap;       /* Triggers natural word wrapping */
   overflow-wrap: break-word;   /* Safely breaks un-spaced URLs or massive words */

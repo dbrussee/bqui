@@ -176,6 +176,7 @@ export const B = {
     qtypeIcon: (code: string) => {
       switch (code) {
         case "MED": return "solid stethoscope_";
+        case "DRU": return "solid prescription-bottle-medical_"; // Rx icon
         case "DEN": return "solid tooth_";
         case "VIS": return "solid glasses_";
         case "WEL": return "solid spa_";
@@ -490,6 +491,14 @@ export const B = {
         const el = B.findElement(popid, "dialog") // Find the elemnt in the DOM
         if (el) el.close() // and close it
       })
+    },
+    isOpen: (popid:string) => {
+      const el = B.findElement(popid, "dialog") // Find the elemnt in the DOM
+      if (el) {
+        return el.open
+      } else {
+        return false
+      }
     }
   },
   getJsonDiff: (obj1:any, obj2:any) => {

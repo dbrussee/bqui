@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import SidebarItem from "@/components/SidebarItem.vue";
 import { appMessageStore } from "@/stores/MessagesStore";
+import { ps } from "zod/locales";
 const msgStore = appMessageStore()
 import { appUserStore } from "../stores/AppUserStore";
 const uStore = appUserStore();
@@ -21,7 +22,8 @@ function getProspectID():string {
   return ' unknown'
 }
 function getProspectName():string {
-  if (!pStore.prospect?.id) return ""
+  if (!pStore.prospect?.id) return "No Prospect"
+  if (pStore.prospect.name == '') return "&lt; No Name &gt;"
   return pStore.prospect.name
 }
 function getProspectQuotes():string {
