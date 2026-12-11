@@ -43,6 +43,7 @@ const valuesList = computed(() => {
 })
 
 const showRow = (data:any, testValue:string):boolean => {
+  if (testValue == 'null') return false
   // If a plancode has been selected
   if (props.plncod != '') {
     // Is it the opt out plan?
@@ -66,31 +67,30 @@ const showRow = (data:any, testValue:string):boolean => {
 
 const cbIcon = (data:any, testValue:string):string => {
   let checked = false
+  let color = ''
   // console.log(data)
   checked = (pickedValue.value == testValue)
-  // if (data.picked) checked = true
-  // if (props.plncod != '') checked = true
+  if (checked) color = '#green '
 
-  let clr = ''
   if (Object.keys(valuesList.value).length < 2) {
-    clr = '#silver '
+    if (!checked) color = '#silver '
   } else if (props.plncod != '') {
     if (checked) {
-      clr = '#green '
+      color = '#green '
     } else {
-      clr = '#silver '
+      color = '#silver '
     }
-  } else {
-    clr = checked ? '#green ' : ''
+  // } else {
+  //   color = checked ? '#green ' : ''
   }
 
 
   const icn = checked ? "solid square-check" : "square"
-  return `${clr}${icn}`
+  return `${color}${icn}`
 }
 
 const pickValue = (val:string, data:any) => {
-  if (Object.keys(valuesList.value).length == 1) return
+  // if (Object.keys(valuesList.value).length == 1) return
   // console.log("Val:",val, "Data:",data)
   if (pickedValue.value == val) {
     pickedValue.value = null
@@ -99,27 +99,26 @@ const pickValue = (val:string, data:any) => {
   }
   emit('change', pickedValue.value)
 }
-
+const resetState = () => {
+  pickedValue.value = null
+}
+defineExpose({ resetState });
 </script>
 
 <template>
-  <table>
-    <tbody>
-      <template v-for="(data, val, index) of valuesList" :key="index" >
-      <tr v-if="showRow(data, val as string)">
-        <td class="val" @click="pickValue(val as string, data)">
-          <BIcon :icon="cbIcon(data, val as string)" />
-            {{ val }}{{ B.codeToText.attrStructure(data.struct) }}<br/>
-            <!-- ({{ data.plans.length }}) -->
-        </td>
-      </tr>
-      </template>
-    </tbody>
-  </table>
+  <template v-for="(data, val, index) of valuesList" :key="index" >
+  <div v-if="showRow(data, val as string)"
+      class="val"
+      @click="pickValue(val as string, data)">
+    <BIcon :icon="cbIcon(data, val as string)">
+        {{ val }}{{ B.codeToText.attrStructure(data.struct) }}
+    </BIcon>
+  </div>
+  </template>
 </template>
 
 <style lang="css" scoped>
-td.val {
+div.val {
   cursor: pointer;
   vertical-align: top;
 }

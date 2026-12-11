@@ -129,12 +129,12 @@ button.bad {
 }
 button.good {
   color: white;
-  background-color: limegreen;
-  border: 1px solid limegreen;
+  background-color: green;
+  border: 1px solid green;
   /* border-color: salmon; */
   /* border: none; */
   &:hover {
-    background-color: lime;
+    background-color: limegreen;
   }
 }
 pre {

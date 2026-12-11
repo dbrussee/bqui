@@ -60,11 +60,31 @@ const handler = {
   },
   setPlan: (family:string, plncod:string) => {
     if (!localQuote) return
-    if (family == 'MED') localQuote.value.med_plan = plncod
-    if (family == 'DRU') localQuote.value.dru_plan = plncod
-    if (family == 'DEN') localQuote.value.den_plan = plncod
-    if (family == 'VIS') localQuote.value.vis_plan = plncod
-    emit('save', localQuote.value)
+    if (family == 'MED') {
+      if (localQuote.value.med_plan != plncod) {
+        localQuote.value.med_plan = plncod
+        emit('save', localQuote.value)
+      }
+    }
+    if (family == 'DRU') {
+      if (localQuote.value.dru_plan != plncod) {
+        localQuote.value.dru_plan = plncod
+        emit('save', localQuote.value)
+      }
+    }
+    if (family == 'DEN') {
+      if (localQuote.value.den_plan != plncod) {
+        localQuote.value.den_plan = plncod
+        emit('save', localQuote.value)
+      }
+    }
+    if (family == 'VIS') {
+      if (localQuote.value.vis_plan != plncod) {
+        localQuote.value.vis_plan = plncod
+        emit('save', localQuote.value)
+      }
+    }
+    if (plncod != '') handler.closeEditor()
   },
   delete: () => {
     emit('delete')
@@ -109,48 +129,52 @@ const canSubmit = computed(() => {
     <tbody>
       <tr>
         <th style="width:6.5em;">Started:</th>
-        <td colspan="3" class="info">{{ B.format.ts(localQuote.crttms) }} by {{ localQuote.crtusr }}</td>
+        <td class="info">{{ B.format.ts(localQuote.crttms) }} by {{ localQuote.crtusr }}</td>
       </tr>
       <tr v-if="localQuote.crttms != localQuote.updtms">
         <th>Updated:</th>
-        <td colspan="3" class="info">{{ B.format.ts(localQuote.updtms) }} by {{ localQuote.updusr }}</td>
+        <td class="info">{{ B.format.ts(localQuote.updtms) }} by {{ localQuote.updusr }}</td>
       </tr>
-      <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
-      <tr><th>Prospect:</th><td colspan="3" class="info">{{ localQuote.prospect_name }} ({{ localQuote.prospect_id }})</td></tr>
-      <tr><th>Agent:</th><td colspan="3" class="info">{{ localQuote.agent_fstnam + ' ' + localQuote.agent_lstnam }} ({{ localQuote.agent_id }})</td></tr>
-      <tr><th>Product:</th><td colspan="3" class="info">{{ B.codeToText.rlob(localQuote.rlob) }} ({{ localQuote.rlob }})</td></tr>
+      <tr><td colspan="2"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
+      <tr><th>Prospect:</th><td class="info">{{ localQuote.prospect_name }} ({{ localQuote.prospect_id }})</td></tr>
+      <tr><th>Agent:</th><td class="info">{{ localQuote.agent_fstnam + ' ' + localQuote.agent_lstnam }} ({{ localQuote.agent_id }})</td></tr>
+      <tr><th>Product:</th><td class="info">{{ B.codeToText.rlob(localQuote.rlob) }} ({{ localQuote.rlob }})</td></tr>
 
-      <tr><th>Funding:</th><td colspan="3" class="info">{{ B.codeToText.funding(localQuote.funding) }}</td></tr>
+      <tr><th>Funding:</th><td class="info">{{ B.codeToText.funding(localQuote.funding) }}</td></tr>
       <tr>
         <th :style="{color:localQuote.descr == '' ? 'red' : ''}">Name:</th>
-        <td colspan="3">{{ localQuote.descr }}
+        <td>{{ localQuote.descr }}
           <BPrompt required @change="handler.name" :text="localQuote.descr" prompt="Quote Name"/>
         </td>
       </tr>
-      <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
+      <tr><td colspan="2"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
       <tr>
         <th>Design:</th>
-        <td colspan="3">
+        <td>
           <label><input @click="getPlansAndAttributes()" :disabled="uStore.isUserReadOnly()" type='radio' name="nonstd_value" v-model="localQuote.nonstd" value='N'> Standard</label>&nbsp;
           <label><input @click="getPlansAndAttributes()" :disabled="uStore.isUserReadOnly()" type='radio' name="nonstd_value" v-model="localQuote.nonstd" value='Y'> Non-Std</label>&nbsp;
           <label><input @click="getPlansAndAttributes()" :disabled="uStore.isUserReadOnly()" type='radio' name="nonstd_value" v-model="localQuote.nonstd" value='C'> Custom</label>
         </td>
       </tr>
-      <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
+      <tr><td colspan="2"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
       <template v-if="localQuote.qtype == 'MED'">
         <tr>
-          <th :style="{color:!localQuote.med_plan ? 'red' : ''}">Medical Plan:</th>
-          <td>
-            <span class="anchor" @click="handler.editPlan('MED')">{{ localQuote.med_plan ? localQuote.med_plan : 'Pick Plan' }}...</span>
-            <span v-if="localQuote.med_plan == ''" style="color: red;"> ** Required to submit</span>
-          </td>
-        </tr>
-        <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
-        <tr>
-          <th :style="{color:!localQuote.dru_plan ? 'red' : ''}">Drug Plan:</th>
-          <td>
-            <span class="anchor" @click="handler.editPlan('DRU')">{{ localQuote.dru_plan ? localQuote.dru_plan : 'Pick Plan' }}...</span>
-            <span v-if="localQuote.dru_plan == ''" style="color: red;"> ** Required to submit</span>
+          <td colspan="2">
+            <table class="centerme">
+              <tbody>
+                <tr>
+                  <th :style="{color:!localQuote.med_plan ? 'red' : ''}">Medical Plan:</th>
+                  <td style="padding-right: 3em;">
+                    <span class="anchor" @click="handler.editPlan('MED')">{{ localQuote.med_plan ? localQuote.med_plan : 'Pick Plan' }}...</span>
+                  </td>
+                  <th :style="{color:!localQuote.dru_plan ? 'red' : ''}">Drug Plan:</th>
+                  <td>
+                    <span class="anchor" @click="handler.editPlan('DRU')">{{ localQuote.dru_plan ? localQuote.dru_plan : 'Pick Plan' }}...</span>
+                    <!-- <span v-if="localQuote.dru_plan == ''" style="color: red;"> ** Required to submit</span> -->
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </td>
         </tr>
       </template>
@@ -232,6 +256,7 @@ const canSubmit = computed(() => {
 
   <dialog style="width: 45em;" :id="handler.MEDpopId">
     <PlanPicker v-if="localQuote"
+      @cancel="handler.closeEditor()"
       @change="handler.setPlan('MED',$event)"
       @switch="handler.editPlan($event)"
       family="MED"
@@ -241,12 +266,10 @@ const canSubmit = computed(() => {
       :planlist="qStore.planList"
       :details="getPlancodeDetails('MED', localQuote.med_plan) || {}">
     </PlanPicker>
-    <div class="buttonbar">
-      <BButton @click="handler.closeEditor()" class="anchor" icon="#red solid x">Close</BButton>
-    </div>
   </dialog>
   <dialog style="width: 45em;" :id="handler.DRUpopId">
     <PlanPicker v-if="localQuote"
+      @cancel="handler.closeEditor()"
       @change="handler.setPlan('DRU',$event)"
       @switch="handler.editPlan($event)"
       family="DRU"
@@ -256,12 +279,11 @@ const canSubmit = computed(() => {
       :planlist="qStore.drugPlanList"
       :details="getPlancodeDetails('DRU', localQuote.dru_plan) || {}">
     </PlanPicker>
-    <div class="buttonbar">
-      <BButton @click="handler.closeEditor()" class="anchor" icon="#red solid x">Close</BButton>
-    </div>
   </dialog>
   <dialog style="width: 45em;" :id="handler.DENpopId">
-    <PlanPicker @change="handler.setPlan('DEN',$event)" v-if="localQuote"
+    <PlanPicker v-if="localQuote"
+      @cancel="handler.closeEditor()"
+      @change="handler.setPlan('DEN',$event)"
       family="DEN"
       :quote="localQuote"
       :attrs="quoteAttrs.DEN || []"
@@ -269,12 +291,11 @@ const canSubmit = computed(() => {
       :planlist="qStore.planList"
       :details="getPlancodeDetails('DEN', localQuote.den_plan) || {}">
     </PlanPicker>
-    <div class="buttonbar">
-      <BButton @click="handler.closeEditor()" class="anchor" icon="#red solid x">Close</BButton>
-    </div>
   </dialog>
   <dialog style="width: 45em;" :id="handler.VISpopId">
-    <PlanPicker @change="handler.setPlan('VIS',$event)" v-if="localQuote"
+    <PlanPicker v-if="localQuote"
+      @cancel="handler.closeEditor()"
+      @change="handler.setPlan('VIS',$event)"
       family="VIS"
       :quote="localQuote"
       :attrs="quoteAttrs.VIS || []"

@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch, type PropType, type Ref } from 'vue';
+import { computed, ref, type PropType, onBeforeUpdate } from 'vue';
 import type { Iquote } from '@/types';
 import { B } from '@/composables/BUtils';
 
-import { appUserStore } from '@/stores/AppUserStore';
-const uStore = appUserStore()
-import BDropdownMenu from '@/components/B/BDropdownMenu.vue';
 import BButton from '@/components/B/BButton.vue';
+import BIcon from '@/components/B/BIcon.vue';
 import PlanPickerAttribute from './PlanPickerAttribute.vue';
+import BPopup from '@/components/B/BPopup.vue';
+import BPopupMenuItem from '@/components/B/BPopupMenuItem.vue';
+import BConfirm from '@/components/B/BConfirm.vue';
 
-const getPlansAndAttributes = inject('sharedGetPlansAndAttributes')
-const quotePlans = inject('sharedQuotePlans') as any
-const quoteAttrs = inject('sharedQuoteAttrs') as any
-const allPlans = inject('sharedAllPlans') as any
-
-const emit = defineEmits(["change", "switch"])
+const emit = defineEmits(["change", "switch", "cancel"])
 
 const props = defineProps({
   family: {
@@ -51,6 +47,24 @@ const getNoPlanCode = () => {
   return "X_NOPLN"
 }
 
+const childRefs = ref<InstanceType<typeof PlanPickerAttribute>[]>([]);
+
+// Collects every mounted instance automatically
+function collectChildRef(el: unknown) {
+  if (el) {
+    childRefs.value.push(el as InstanceType<typeof PlanPickerAttribute>);
+  }
+}
+
+// Clear the list before re-renders so unmounted instances aren't kept
+onBeforeUpdate(() => {
+  childRefs.value = [];
+});
+
+function resetAttributes() {
+  childRefs.value.forEach((child) => child.resetState());
+}
+
 const appliedFilters = ref<any>({})
 const updateFilter = (attr:any, value:string) => {
   const prePlan = props.plncod
@@ -62,14 +76,15 @@ const updateFilter = (attr:any, value:string) => {
   if (filteredPlanList.value.length == 1) {
     if (prePlan == '') {
       const newPlncod:any = filteredPlanList.value[0]
-      emit('change', newPlncod.plncod)
+      // emit('change', newPlncod.plncod)
     }
   } else {
-    if (prePlan != '') emit('change', '')
+    // if (prePlan != '') emit('change', '')
   }
 }
-const filteredPlanList = computed(() => {
+const filteredPlanList = computed<any[]>(() => {
   const list = props.planlist.filter((p:any) => {
+    if (props.plncod != '') return (p.plncod == props.plncod)
     let ok = true
     Object.keys(appliedFilters.value).forEach(key => {
       const pattr = p.attrs[key]
@@ -83,31 +98,66 @@ const filteredPlanList = computed(() => {
   })
   return list
 })
+const reset = () => {
+  emit('change','')
+  appliedFilters.value = {}
+  resetAttributes()
+}
+const setPlan = () => {
+  if (filteredPlanList.value.length == 1) {
+    const plan:any = filteredPlanList.value[0]
+    emit('change', plan.plncod)
+  }
+}
+const filteredPlan = () => {
+  if (props.plncod != '') {
+    return props.plncod
+  }
+  if (filteredPlanList.value.length == 1) {
+    const plan:any = filteredPlanList.value[0]
+    return plan.plncod
+  } else {
+    return "Plan"
+  }
+}
+
+const menuDisplay = computed(() => {
+  if (filteredPlanList.value.length == 1) {
+    const plan:any = filteredPlanList.value[0]
+    return plan.plncod
+  } else {
+    return `${filteredPlanList.value.length} plans`
+  }
+})
+const menuItemIcon = (p:any) => {
+  if (p.plncod == props.plncod) return '#green solid circle-dot'
+  if (filteredPlanList.value.length == 1) return '#green solid circle-dot'
+  return '#gray circle'
+}
 </script>
 
 <template>
-<div class="titlebar">{{ B.codeToText.qtype(props.family) }} Plan Selector
+<div class="titlebar"><BIcon icon="solid filter_"/>{{ B.codeToText.qtype(props.family) }} Plan Selector
   <template v-if="props.family == 'MED'">
-    | Switch to <BButton v-if="props.family == 'MED'" :class="props.quote.dru_plan == '' ? 'bad' : 'modern'" :icon="B.codeToText.qtypeIcon('DRU')" @click="emit('switch', 'DRU')">Drug Plan {{ quote.dru_plan }}</BButton>
+    | Switch to <BButton v-if="props.family == 'MED'" :class="props.quote.dru_plan == '' ? 'bad' : 'modern'" :icon="B.codeToText.qtypeIcon('DRU')" @click="emit('switch', 'DRU')">Drug Plan</BButton>
+     {{ quote.dru_plan }}
   </template>
   <template v-if="props.family == 'DRU'">
-    | Switch to <BButton v-if="props.family == 'DRU'" :class="props.quote.med_plan == '' ? 'bad' : 'modern'" :icon="B.codeToText.qtypeIcon('MED')" @click="emit('switch', 'MED')">Medical Plan {{ quote.med_plan }}</BButton>
+    | Switch to <BButton v-if="props.family == 'DRU'" :class="props.quote.med_plan == '' ? 'bad' : 'modern'" :icon="B.codeToText.qtypeIcon('MED')" @click="emit('switch', 'MED')">Medical Plan</BButton>
+     {{ quote.med_plan }}
   </template>
 </div>
 <fieldset>
   <legend>
-  <BDropdownMenu heading="Selected Plan"
-    :options="[
-      {value:'', text:'Filter By Attributes...'},
-      '--',
-      // {value:getNoPlanCode(), text:'None - Opt Out'},
-      ...(filteredPlanList || []).map((pln:any) => ({
-        value: pln.plncod,
-        text: pln.plncod + (pln.name == '' ? '' : ` (${pln.name})`)
-      }))
-    ]"
-    :value="props.plncod"
-    @change="(val) => emit('change', val)" />
+  <BPopup pos="R2B">{{ menuDisplay }}...
+    <template #body>
+      <div class="titlebar">Pick Plan Code</div>
+      <BPopupMenuItem v-for="p in filteredPlanList || []" :key="p.plncod"
+        :icon="menuItemIcon(p)"
+        @click="emit('change', p.plncod)">{{ p.plncod + (p.name == '' ? '' :  ` (${p.name})`) }}</BPopupMenuItem>
+    </template>
+  </BPopup>
+  <BConfirm class="anchor" icon="solid filter-circle-xmark_" gapleft @confirm="reset()">Reset Filters</BConfirm>
   </legend>
   <div class="container">
     <table style="width:100%" v-if="props.attrs && props.details">
@@ -116,9 +166,10 @@ const filteredPlanList = computed(() => {
           <td class="val" style="width:60%">{{ attr?.descr }}</td>
           <td class="val">
             <PlanPickerAttribute @change="updateFilter(attr, $event)"
+              :ref="collectChildRef"
               :plncod="props.plncod"
               :attr="attr"
-              :planlist="props.planlist"
+              :planlist="filteredPlanList"
               :details="props.details"></PlanPickerAttribute>
           </td>
         </tr>
@@ -126,6 +177,14 @@ const filteredPlanList = computed(() => {
     </table>
   </div>
 </fieldset>
+<div class="buttonbar">
+  <BButton @click="emit('cancel')" class="anchor" icon="#red solid x">Cancel</BButton>
+  <BButton gapleft
+    @click="setPlan()"
+    :disabled="filteredPlanList.length != 1"
+    icon="floppy-disk_"
+    class="modern">Save {{ filteredPlan() }}</BButton>
+</div>
 </template>
 
 <style lang="css" scoped>
