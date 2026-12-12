@@ -16,6 +16,12 @@ const getPlansAndAttributes = inject('sharedGetPlansAndAttributes')
 const quoteAttrs = inject('sharedQuoteAttrs') as any
 const allPlans = inject('sharedAllPlans') as any
 
+const props = defineProps({
+  unique_key: { // Forces a refresh each time the screen opens
+    type: Number,
+    required: true
+  },
+})
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -32,13 +38,13 @@ const handler = {
   VISpopId: useId(),
   editPlan: (family:string) => {
     if (!localQuote) return
-    handler.closeEditor()
+    handler.closePicker()
     if (family == 'MED') B.popup.showModal(handler.MEDpopId)
     if (family == 'DRU') B.popup.showModal(handler.DRUpopId)
     if (family == 'DEN') B.popup.showModal(handler.DENpopId)
     if (family == 'VIS') B.popup.showModal(handler.VISpopId)
   },
-  closeEditor: () => {
+  closePicker: () => {
     B.popup.close(handler.MEDpopId)
     B.popup.close(handler.DRUpopId)
     B.popup.close(handler.DENpopId)
@@ -49,6 +55,7 @@ const handler = {
   },
   save: () => {
     emit('save', localQuote!.value)
+    handler.closePicker()
   },
   submit: () => {
     if (localQuote) emit('submit', localQuote.value)
@@ -61,30 +68,32 @@ const handler = {
   setPlan: (family:string, plncod:string) => {
     if (!localQuote) return
     if (family == 'MED') {
+      // let changed = false
       if (localQuote.value.med_plan != plncod) {
         localQuote.value.med_plan = plncod
-        emit('save', localQuote.value)
+        // changed = true
       }
+      // if (changed) emit('save', localQuote.value)
     }
     if (family == 'DRU') {
       if (localQuote.value.dru_plan != plncod) {
         localQuote.value.dru_plan = plncod
-        emit('save', localQuote.value)
+        // emit('save', localQuote.value)
       }
     }
     if (family == 'DEN') {
       if (localQuote.value.den_plan != plncod) {
         localQuote.value.den_plan = plncod
-        emit('save', localQuote.value)
+        // emit('save', localQuote.value)
       }
     }
     if (family == 'VIS') {
       if (localQuote.value.vis_plan != plncod) {
         localQuote.value.vis_plan = plncod
-        emit('save', localQuote.value)
+        // emit('save', localQuote.value)
       }
     }
-    if (plncod != '') handler.closeEditor()
+    // if (plncod != '') handler.closeEditor()
   },
   delete: () => {
     emit('delete')
@@ -256,9 +265,10 @@ const canSubmit = computed(() => {
 
   <dialog style="width: 45em;" :id="handler.MEDpopId">
     <PlanPicker v-if="localQuote"
-      @cancel="handler.closeEditor()"
+      @cancel="handler.closePicker()"
       @change="handler.setPlan('MED',$event)"
       @switch="handler.editPlan($event)"
+      @save="handler.save()"
       family="MED"
       :quote="localQuote"
       :attrs="quoteAttrs.MED || []"
@@ -269,9 +279,10 @@ const canSubmit = computed(() => {
   </dialog>
   <dialog style="width: 45em;" :id="handler.DRUpopId">
     <PlanPicker v-if="localQuote"
-      @cancel="handler.closeEditor()"
+      @cancel="handler.closePicker()"
       @change="handler.setPlan('DRU',$event)"
       @switch="handler.editPlan($event)"
+      @save="handler.save()"
       family="DRU"
       :quote="localQuote"
       :attrs="quoteAttrs.DRU || []"
@@ -282,8 +293,9 @@ const canSubmit = computed(() => {
   </dialog>
   <dialog style="width: 45em;" :id="handler.DENpopId">
     <PlanPicker v-if="localQuote"
-      @cancel="handler.closeEditor()"
+      @cancel="handler.closePicker()"
       @change="handler.setPlan('DEN',$event)"
+      @save="handler.save()"
       family="DEN"
       :quote="localQuote"
       :attrs="quoteAttrs.DEN || []"
@@ -294,8 +306,9 @@ const canSubmit = computed(() => {
   </dialog>
   <dialog style="width: 45em;" :id="handler.VISpopId">
     <PlanPicker v-if="localQuote"
-      @cancel="handler.closeEditor()"
+      @cancel="handler.closePicker()"
       @change="handler.setPlan('VIS',$event)"
+      @save="handler.save()"
       family="VIS"
       :quote="localQuote"
       :attrs="quoteAttrs.VIS || []"
@@ -304,7 +317,7 @@ const canSubmit = computed(() => {
       :details="getPlancodeDetails('VIS', localQuote.vis_plan) || {}">
     </PlanPicker>
     <div class="buttonbar">
-      <BButton @click="handler.closeEditor()" class="anchor" icon="#red solid x">Close</BButton>
+      <BButton @click="handler.closePicker()" class="anchor" icon="#red solid x">Close</BButton>
     </div>
   </dialog>
 

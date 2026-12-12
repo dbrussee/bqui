@@ -3,7 +3,7 @@ import BQAPIFetcher from "@/components/BQAPI";
 import { B } from "@/composables/BUtils";
 import { useToast } from "@/composables/useToast";
 import { defineStore } from "pinia";
-import { ref, onActivated } from "vue";
+import { ref } from "vue";
 import { appProspectStore } from "./ProspectStore";
 import { appUserStore } from "./AppUserStore";
 import type { Iquote } from "@/types";
@@ -50,7 +50,7 @@ export const proposalStore = defineStore("proposalStore", () => {
   }
   async function createProposal(formData:any) {
     const fetcher = new BQAPIFetcher()
-    await fetcher.callHonoAPI(`/proposal`, 'POST', formData)
+    await fetcher.callHonoAPI(`/proposals`, 'POST', formData)
     proposaldata.value = fetcher.resp.eff_dates
     let newid = fetcher.resp.newId
     if (typeof newid == 'string') newid = parseInt(newid, 10)
@@ -60,7 +60,7 @@ export const proposalStore = defineStore("proposalStore", () => {
   }
   async function deleteProposal(id:number) {
     const fetcher = new BQAPIFetcher()
-    await fetcher.callHonoAPI(`/proposal/${id}`, 'DELETE')
+    await fetcher.callHonoAPI(`/proposals/${id}`, 'DELETE')
     currentProposal.value = null
     proposaldata.value = fetcher.resp.eff_dates
     useToast().addToast(`Proposal successfully deleted`)
@@ -74,7 +74,7 @@ export const proposalStore = defineStore("proposalStore", () => {
       descr: newName
     }
     const fetcher = new BQAPIFetcher()
-    fetcher.callHonoAPI(`/proposal`, 'PUT', body).then(() => {
+    fetcher.callHonoAPI(`/proposals`, 'PUT', body).then(() => {
       proposaldata.value = fetcher.resp.eff_dates
       const found = findProposal(proposal_id)
       currentProposal.value = found

@@ -180,6 +180,7 @@ const internalHandler = {
         @close="internalHandler.close"
         @continue="internalHandler.continue" />
       <QuoteDialog_INPROG v-else-if="localQuote.status == 'INPROG'"
+        :unique_key="new Date().getTime()"
         @close="internalHandler.close"
         @delete="internalHandler.delete"
         @submit="internalHandler.submit"

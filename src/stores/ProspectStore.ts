@@ -92,7 +92,7 @@ export const appProspectStore = defineStore("appProspectStore", () => {
     proposalStore().proposaldata = {}
     const pid = prospect.value.id
     B.working.set(prospWorking, "Deleting...");
-    fetcher.callAPI(`/prospect/${pid}`, "DELETE").then(() => {
+    fetcher.callAPI(`/prospects/${pid}`, "DELETE").then(() => {
       B.working.clear(prospWorking);
       if (fetcher.issue) {
         useToast().addToast(`Error deleting prospect ${pid}:<p>${fetcher.issue.message}</p?`, "error", 0)
@@ -162,7 +162,7 @@ export const appProspectStore = defineStore("appProspectStore", () => {
     const fetcher = new BQAPIFetcher()
     B.working.set(prospWorking, "Loading...")
     B.working.set(censusWorking, "Loading Prospect...")
-    await fetcher.callAPI(`/prospect/${pid}`, "GET")
+    await fetcher.callAPI(`/prospects/${pid}`, "GET")
     // Dont wait for recents to be updated
     // Release the Prospect screen to show data
     B.working.clear(prospWorking)
@@ -283,7 +283,7 @@ export const appProspectStore = defineStore("appProspectStore", () => {
 
   async function createProspect(data:any) {
     B.working.set(prospWorking, "Creating...")
-    const fetcher = await new BQAPIFetcher().callAPI(`/prospect`, 'POST', data)
+    const fetcher = await new BQAPIFetcher().callAPI(`/prospects`, 'POST', data)
     B.working.clear(prospWorking)
     if (fetcher.resp != null) {
       prospect.value = fetcher.resp.prosp
@@ -308,7 +308,7 @@ export const appProspectStore = defineStore("appProspectStore", () => {
     B.working.set(prospWorking, "Saving...")
     const curCensus = JSON.parse(JSON.stringify(B.ifNull(prospect.value.census, []))) // Clone the current census
     delete data.census
-    const fetcher = await new BQAPIFetcher().callAPI(`/prospect?census=N`, 'PUT', data)
+    const fetcher = await new BQAPIFetcher().callAPI(`/prospects?census=N`, 'PUT', data)
     B.working.clear(prospWorking)
     if (fetcher.resp != null) {
       prospect.value = fetcher.resp.prosp

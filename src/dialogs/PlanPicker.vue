@@ -10,7 +10,8 @@ import BPopup from '@/components/B/BPopup.vue';
 import BPopupMenuItem from '@/components/B/BPopupMenuItem.vue';
 import BConfirm from '@/components/B/BConfirm.vue';
 
-const emit = defineEmits(["change", "switch", "cancel"])
+const emit = defineEmits(["change", "switch", "cancel", "save"])
+const plncod_dropdown = ref<InstanceType<typeof BPopup> | null>(null)
 
 const props = defineProps({
   family: {
@@ -63,6 +64,13 @@ onBeforeUpdate(() => {
 
 function resetAttributes() {
   childRefs.value.forEach((child) => child.resetState());
+}
+const saveState = () => {
+  if (filteredPlanList.value.length == 1) {
+    const plan:any = filteredPlanList.value[0]
+    emit('change', plan.plncod)
+    emit('save')
+  }
 }
 
 const appliedFilters = ref<any>({})
@@ -134,6 +142,10 @@ const menuItemIcon = (p:any) => {
   if (filteredPlanList.value.length == 1) return '#green solid circle-dot'
   return '#gray circle'
 }
+const clickPlncod = (plncod:string) => {
+  emit('change', plncod)
+  plncod_dropdown.value?.close()
+}
 </script>
 
 <template>
@@ -149,12 +161,12 @@ const menuItemIcon = (p:any) => {
 </div>
 <fieldset>
   <legend>
-  <BPopup pos="R2B">{{ menuDisplay }}...
+  <BPopup ref="plncod_dropdown" pos="R2B">{{ menuDisplay }}...
     <template #body>
       <div class="titlebar">Pick Plan Code</div>
       <BPopupMenuItem v-for="p in filteredPlanList || []" :key="p.plncod"
         :icon="menuItemIcon(p)"
-        @click="emit('change', p.plncod)">{{ p.plncod + (p.name == '' ? '' :  ` (${p.name})`) }}</BPopupMenuItem>
+        @click="clickPlncod(p.plncod)">{{ p.plncod + (p.name == '' ? '' :  ` (${p.name})`) }}</BPopupMenuItem>
     </template>
   </BPopup>
   <BConfirm class="anchor" icon="solid filter-circle-xmark_" gapleft @confirm="reset()">Reset Filters</BConfirm>
@@ -165,8 +177,8 @@ const menuItemIcon = (p:any) => {
         <tr v-for="(attr, rn) of props.attrs" :key="rn" class="row">
           <td class="val" style="width:60%">{{ attr?.descr }}</td>
           <td class="val">
-            <PlanPickerAttribute @change="updateFilter(attr, $event)"
-              :ref="collectChildRef"
+            <PlanPickerAttribute :ref="collectChildRef"
+              @change="updateFilter(attr, $event)"
               :plncod="props.plncod"
               :attr="attr"
               :planlist="filteredPlanList"
@@ -180,7 +192,7 @@ const menuItemIcon = (p:any) => {
 <div class="buttonbar">
   <BButton @click="emit('cancel')" class="anchor" icon="#red solid x">Cancel</BButton>
   <BButton gapleft
-    @click="setPlan()"
+    @click="saveState()"
     :disabled="filteredPlanList.length != 1"
     icon="floppy-disk_"
     class="modern">Save {{ filteredPlan() }}</BButton>

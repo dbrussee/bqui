@@ -300,7 +300,7 @@ const myProspectsName = () => {
     <template #column_EXPIRED="{row, setStyle, setHtml}">{{ setCount(row, 'EXPIRED', setStyle, setHtml) }}</template>
     <template #footer>
       <template v-if="uStore.user?.rights.SEARCH_SCOPE.value != 'GLOBAL'">
-        Show Counts For:
+        Counts For:
         <BIcon :icon="uStore.getUserSetting('dashboard_filter','').toUpperCase() == '' ? '#green circle-dot' : 'circle'" @click="setFilter('N')"
         >{{ myProspectsName() }}</BIcon>
         &nbsp;

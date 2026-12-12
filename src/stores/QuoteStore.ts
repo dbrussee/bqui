@@ -28,7 +28,7 @@ export const QuoteStore = defineStore('QuoteStore', () => {
     B.working.set(working, "Creating Quote...")
     const clone = JSON.parse(JSON.stringify(quote.value))
     clone.effdat = B.format.dateMMDDYYYY(new Date(clone.effdat))
-    const fetcher = await new BQAPIFetcher().callAPI(`/quote`, 'POST', clone)
+    const fetcher = await new BQAPIFetcher().callAPI(`/quotes`, 'POST', clone)
     B.working.clear(working)
     if (fetcher.resp != null) {
       const newQuote:Iquote = fetcher.resp.quote
@@ -77,7 +77,7 @@ export const QuoteStore = defineStore('QuoteStore', () => {
 
   const deleteQuote = async (quote:Iquote) => {
     B.working.set(working, "Deleting Quote...")
-    const fetcher = await new BQAPIFetcher().callAPI(`/quote/${quote.id}`, 'DELETE')
+    const fetcher = await new BQAPIFetcher().callAPI(`/quotes/${quote.id}`, 'DELETE')
     B.working.clear(working)
     if (fetcher.issue) {
       useToast().addToast(`Error deleting quote: ${fetcher.issue.error}`, "error")
@@ -103,7 +103,7 @@ export const QuoteStore = defineStore('QuoteStore', () => {
   }
   const updateQuote = async (q:Iquote) => {
     B.working.set(working, "Updating Quote...")
-    const fetcher = await new BQAPIFetcher().callAPI(`/quote`, 'PUT', q)
+    const fetcher = await new BQAPIFetcher().callAPI(`/quotes`, 'PUT', q)
     B.working.clear(working)
     if (fetcher.resp != null) {
       if (fetcher.issue) {
@@ -142,7 +142,7 @@ export const QuoteStore = defineStore('QuoteStore', () => {
 
   const getQuote = async (qid:number) => {
     B.working.set(working, "Getting quote...")
-    const fetcher = await new BQAPIFetcher().callHonoAPI(`/quote/${qid}`, 'GET')
+    const fetcher = await new BQAPIFetcher().callHonoAPI(`/quotes/${qid}`, 'GET')
     B.working.clear(working)
     if (fetcher.resp != null) {
       if (fetcher.issue) {
