@@ -25,6 +25,7 @@ watch(() => pStore.prospect, () => {
   }
 )
 
+const quoteDialogRef = ref<InstanceType<typeof QuoteDialog> | null>(null)
 const cfgQuotesList = ref({
   heading: "Quotes List",
   onPick: (row:any) => {
@@ -94,12 +95,14 @@ const quoteEventHandler = {
   quote: ref<Iquote | undefined>(undefined),
   popid: useId(),
 
+  unique: new Date().getTime(),
   close() {
     B.popup.close(this.popid)
   },
   start(qtype:string) {
     if (!pStore.prospect) return
     this.quote.value = qStore.makeBlankQuote(qtype, pStore.prospect, null)
+    this.unique = new Date().getTime()
     B.popup.showModal(this.popid)
   },
   startFromQuote(quote:Iquote) {
@@ -114,12 +117,17 @@ const quoteEventHandler = {
     q.effdat = quote.effdat
     qStore.getRLOBList(q)
     this.quote.value = {...q}
+    this.unique = new Date().getTime()
     B.popup.showModal(this.popid)
   },
   async edit(quote:Iquote) {
+    // Reset quote to empty. This forces the dialog to use a fresh
+    // look at the quote if it is re-opened after cancelling
+    this.quote.value = qStore.makeBlankQuote(quote.qtype, pStore.prospect, null)
     const temp = await qStore.getQuote(quote.id)
     if (temp) {
-      this.quote.value = temp
+      this.quote.value = JSON.parse(JSON.stringify(temp)) // Clone it
+      this.unique = new Date().getTime()
       B.popup.showModal(this.popid)
     }
   },
@@ -204,6 +212,7 @@ const quoteEventHandler = {
     @delete="quoteEventHandler.delete()"
     @submit="(q) => quoteEventHandler.submit(q)"
     @force="(q) => quoteEventHandler.force(q)"
+    :unique="quoteEventHandler.unique"
     :quote="quoteEventHandler.quote.value"/>
 
 </template>

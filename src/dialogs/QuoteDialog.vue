@@ -63,17 +63,21 @@ const getPlansAndAttributes = async () => {
 }
 provide('sharedGetPlansAndAttributes', getPlansAndAttributes)
 
+function resetLocalQuote(source = props.quote) {
+  if (!source) return
+  localQuote.value = JSON.parse(JSON.stringify(source))
+}
 // Check if / when the parent quote changes
 watch(() => props.quote, (newValue) => {
   if (!newValue) return // Nothing to set to
   if (!localQuote.value) { // No current... load it
-    localQuote.value = newValue
+    resetLocalQuote(newValue)
   } else if (localQuote.value.id != newValue.id) { // New is different that old
-    localQuote.value = newValue
+    resetLocalQuote(newValue)
   } else if (localQuote.value.status != newValue.status) { // Same ID, new status
-    localQuote.value = newValue
+    resetLocalQuote(newValue)
   } else if (localQuote.value.nonstd != newValue.nonstd) { // Same ID, new status
-    localQuote.value = newValue
+    resetLocalQuote(newValue)
   }
   // Always load new attributes
   if (localQuote.value.status != 'NEW') getPlansAndAttributes()
