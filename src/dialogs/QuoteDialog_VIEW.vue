@@ -6,6 +6,7 @@ import { B } from '@/composables/BUtils';
 import BButton from '@/components/B/BButton.vue';
 import BConfirm from '@/components/B/BConfirm.vue';
 import BIcon from '@/components/B/BIcon.vue';
+import PlanViewer from './PlanViewer.vue';
 import type { Iquote } from '@/types';
 import { appProspectStore } from '@/stores/ProspectStore';
 const pStore = appProspectStore()
@@ -16,6 +17,7 @@ import { appUserStore } from '@/stores/AppUserStore';
 const uStore = appUserStore()
 import BTable from '@/components/B/BTable.vue';
 import BPrompt from '@/components/B/BPrompt.vue';
+
 
 // import ViewQuotePlanDetails from './ViewQuotePlanDetails.vue';
 const localQuote = inject<Ref<Iquote> | null>('sharedLocalQuote', null)
@@ -36,6 +38,7 @@ const updateQuoteName = (newName:string) => {
 const cfgProposals = ref({
   onPick: async (row:any) => {
     if (!localQuote) return
+    if (!row) return
     if (localQuote.value.status == 'EXPIRED') return
     // const eff = B.format.dateMMDDYYYY(localQuote.value.effdat);
     const hasQuote = row.quotes.some((q:Iquote) => {
@@ -86,20 +89,6 @@ const proposalsHandler = {
     ppStore.createProposal(formData)
   }
 }
-
-// const proposalsList = computed(() => {
-//   if (!localQuote) return []
-//   const eff = localQuote.value.effdat
-//   if (!ppStore.proposaldata) return []
-//   if (!ppStore.proposaldata[eff]) return []
-//   const list = [... ppStore.proposaldata[eff]]
-
-//   return list
-// })
-
-// const handleSave = () => {
-//   emit('save', localQuote!.value)
-// }
 const handleForce = () => {
   emit('force', localQuote!.value)
 }
@@ -123,10 +112,34 @@ const getHasQuoteIcon = (row:any):string => {
   }
 }
 
+const handler = {
+  popId: useId(),
+  family: ref(''),
+  plncod: ref(''),
+  setFamily: (family:string) => {
+    if (!localQuote) return
+    handler.family.value = family
+    if (handler.family.value == 'MED') handler.plncod.value = localQuote?.value.med_plan
+    if (handler.family.value == 'DRU') handler.plncod.value = localQuote?.value.dru_plan
+    if (handler.family.value == 'DEN') handler.plncod.value = localQuote?.value.den_plan
+    if (handler.family.value == 'VIS') handler.plncod.value = localQuote?.value.vis_plan
+    handler.showViewer()
+  },
+  closeViewer: () => {
+    B.popup.close(handler.popId)
+  },
+  showViewer: () => {
+    if (!localQuote) return
+    handler.closeViewer()
+    B.popup.showModal(handler.popId)
+  },
+
+}
+
 </script>
 
 <template><!-- Post-INPROG status of any kind -->
-  <table class="form-table" style="width: 100%">
+  <table class="form-table" style="width: 100%" v-if="localQuote">
     <tbody>
       <tr v-if="localQuote.id >= 0">
         <th style="width:6.5em;">Started:</th>
@@ -145,14 +158,14 @@ const getHasQuoteIcon = (row:any):string => {
         <th>Funding:</th><td class="info">{{ B.codeToText.funding(localQuote.funding) }}</td>
       </tr>
       <tr v-if="localQuote.qtype == 'MED'">
-        <th>Medical Plan:</th><td class="info">{{ localQuote.med_plan }}</td>
-        <th>Drug Plan:</th><td class="info">{{ localQuote.dru_plan }}</td>
+        <th>Medical Plan:</th><td class="anchor" @click="handler.setFamily('MED')">{{ localQuote.med_plan }}</td>
+        <th>Drug Plan:</th><td class="anchor" @click="handler.setFamily('DRU')">{{ localQuote.dru_plan }}</td>
       </tr>
       <tr v-if="localQuote.qtype == 'DEN'">
-        <th>Dental Plan:</th><td colspan="3" class="info">{{ localQuote.den_plan }}</td>
+        <th>Dental Plan:</th><td colspan="3" class="anchor" @click="handler.setFamily('DEN')">{{ localQuote.den_plan }}</td>
       </tr>
       <tr v-if="localQuote.qtype == 'VIS'">
-        <th>Vision Plan:</th><td colspan="3" class="info">{{ localQuote.vis_plan }}</td>
+        <th>Vision Plan:</th><td colspan="3" class="anchor" @click="handler.setFamily('VIS')">{{ localQuote.vis_plan }}</td>
       </tr>
       <tr>
         <th :style="{color:localQuote.descr == '' ? 'red' : ''}">Name:</th>
@@ -166,7 +179,7 @@ const getHasQuoteIcon = (row:any):string => {
   </table>
 
   <!-- <div class="titlebar">{{ B.format.effdat(localQuote?.effdat) }} Proposals Containing Quote #{{ localQuote?.id }}</div> -->
-  <BTable :config="cfgProposals" :rows="ppStore.proposaldata[localQuote.effdat]">
+  <BTable :config="cfgProposals" :rows="ppStore.proposaldata[localQuote.effdat]" v-if="localQuote">
     <template #column_status="{row, setStyle}">
       <BIcon :icon="B.statusIcon(row.status)">{{ formatStatusCell(row, setStyle) }}</BIcon>
     </template>
@@ -185,7 +198,7 @@ const getHasQuoteIcon = (row:any):string => {
     </template>
   </BTable>
 
-  <div class="buttonbar">
+  <div class="buttonbar" v-if="localQuote">
     <BConfirm icon="solid backward-step" v-if="uStore.getUserRightValue('FORCE_INPROG') == 'Y'" style="float:left;" class="anchor" gapright pos="T2R" @confirm="handleForce">
       <template #message>
         <div class="titlebar">Force quote #{{localQuote.id}} to 'In Progress' status?</div>
@@ -201,6 +214,17 @@ const getHasQuoteIcon = (row:any):string => {
       @click="handleSave"
       :disabled="qStore.working != null || localQuote.descr == ''">Save Changes</BButton>&nbsp; -->
   </div>
+  <dialog style="width: 45em;" :id="handler.popId">
+    <PlanViewer v-if="localQuote"
+      @cancel="handler.closeViewer()"
+      @switch="handler.setFamily($event)"
+      :family="handler.family.value"
+      :quote="localQuote"
+      :plncod="handler.plncod.value"
+      :details="{}"
+
+    </PlanViewer>
+  </dialog>
 
 </template>
 <style lang="css" scoped>

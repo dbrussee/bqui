@@ -84,18 +84,18 @@ const quotesSummary = computed(() => {
   if (notReadyCount == 0) {
     switch(total) {
       case 1: readyText = "Ready"; break;
-      case 2: readyText = "Both Ready"; break;
-      default: readyText = "All Ready"; break;
+      case 2: readyText = "Both Are Ready"; break;
+      default: readyText = "All Are Ready"; break;
     }
   } else {
     if (notReadyCount == total) {
       switch(total) {
         case 1: readyText = "Not Ready"; break;
-        case 2: readyText = "Neither Ready"; break;
-        default: readyText = "None Ready"; break;
+        case 2: readyText = "Neither Are Ready"; break;
+        default: readyText = "None Are Ready"; break;
       }
     } else {
-      readyText = notReadyCount + " Not Ready"
+      readyText = notReadyCount + B.format.plural(notReadyCount, " Is ", " Are ") + "Not Ready"
     }
   }
   rslt.counts.total = total

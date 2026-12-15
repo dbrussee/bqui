@@ -40,8 +40,8 @@ const cfgQuotesList = ref({
     { id: "id", heading: "Quote", width: "4em", flags: "R" },
     { id: "effdat", heading: "Effective", width: "5em", flags: "C" },
     { id: "nonstd", heading: "Design", width: "5em", flags: "C" },
-    { id: "funding", heading: "Fund", width: "3em", flags: "C", cellclass: "mono" },
-    { id: "product", heading: "Product", width: "5.5em", cellclass: "mono" },
+    { id: "funding", heading: "Fund", width: "2.5em", flags: "C", cellclass: "mono" },
+    { id: "product", heading: "Product", width: "4.5em", cellclass: "mono" },
     { id: "status", heading: "Status", width: "11.5em",
       help: `<p>Values in<sup>superscript</sup> indicate the number
       of proposals the quote is assigned to.</p>
@@ -169,7 +169,7 @@ const quoteEventHandler = {
 <template>
   <BTable :config="cfgQuotesList" :rows="pStore.quotes">
     <template #column_effdat="{row, rn, setStyle}">{{ formatEffdatCell(row, rn, setStyle) }}</template>
-    <template #column_product="{row}">{{ row.qtype }} {{ row.rlob }}</template>
+    <template #column_product="{row}"><BIcon :icon="B.codeToText.qtypeIcon(row.qtype)"/>{{ row.rlob }}</template>
     <template #column_status="{row, setStyle, setHtml}"><BIcon :icon="B.statusIcon(row.status)">{{ formatStatusCell(row, setStyle, setHtml) }}</BIcon></template>
     <template #column_nonstd="{row}">
       <span :class="{

@@ -169,7 +169,7 @@ const clickPlncod = (plncod:string) => {
         @click="clickPlncod(p.plncod)">{{ p.plncod + (p.name == '' ? '' :  ` (${p.name})`) }}</BPopupMenuItem>
     </template>
   </BPopup>
-  <BConfirm class="anchor" icon="solid filter-circle-xmark_" gapleft @confirm="reset()">Reset Filters</BConfirm>
+  <BButton class="anchor" icon="solid filter-circle-xmark_" gapleft @click="reset()">Reset Filters</BButton>
   </legend>
   <div class="container">
     <table style="width:100%" v-if="props.attrs && props.details">
