@@ -40,7 +40,6 @@ const planDetails = computed(() => {
   return plan
 })
 const getPlanAttrValue = (attrid:string):string => {
-  console.log(planDetails.value)
   if (!planDetails.value) return ""
   const planAttribute = planDetails.value.attrs[attrid]
   if (!planAttribute) return ""

@@ -339,7 +339,7 @@ onMounted(() => {
       <tbody>
         <tr><th>Include: </th><td colspan="2"><BCheckbox v-model="quoteOptions.cover">Cover Page</BCheckbox></td></tr>
         <tr><th></th><td colspan="2"><BCheckbox v-model="quoteOptions.grpapp">Group Application</BCheckbox></td></tr>
-        <tr><th></th><td style="width: 11em;"><BCheckbox v-model="quoteOptions.details">Details</BCheckbox></td>
+        <tr><th></th><td style="width: 11em;"><BCheckbox v-model="quoteOptions.details">Benefit Details</BCheckbox></td>
                     <td><BCheckbox v-model="quoteOptions.comp_benes">Benefit Comparisons</BCheckbox></td></tr>
         <tr><th></th><td><BCheckbox disabled v-model="quoteOptions.rates">Rate Sheets</BCheckbox></td>
                     <td><BCheckbox v-model="quoteOptions.comp_rates">Rate Sheet Comparisons</BCheckbox></td></tr>
