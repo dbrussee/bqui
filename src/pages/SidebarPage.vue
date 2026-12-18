@@ -3,6 +3,7 @@
 import SidebarItem from "@/components/SidebarItem.vue";
 import { appMessageStore } from "@/stores/MessagesStore";
 import { ps } from "zod/locales";
+import { computed } from "vue";
 const msgStore = appMessageStore()
 import { appUserStore } from "../stores/AppUserStore";
 const uStore = appUserStore();
@@ -32,17 +33,18 @@ function getProspectQuotes():string {
   const distinctCount = new Set(pStore.quotes.map(item => item.effdat)).size;
   return `${B.format.valueWithUnits(pStore.quotes.length, "Quote")}, ${B.format.valueWithUnits(distinctCount, 'Eff Date')}`
 }
-function getProposalsCount():string {
+const proposalsCount = computed(() => {
   if (!pStore.prospect?.id) return "No Prospect"
-  if (!ppStore.proposaldata) return "None"
-  const effCount = Object.keys(ppStore.proposaldata).length
-  let pCount = 0
-  for (const eff of Object.keys(ppStore.proposaldata)) {
-    const node = ppStore.proposaldata[eff]
-    pCount += node.length
-  }
-  return `${effCount} ${B.format.plural(effCount, "Eff Date")}, ${pCount} ${B.format.plural(pCount, "Proposal")}`
-}
+  if (!ppStore.proposaldata) return "No Proposals"
+  const effs = new Set()
+  const pCount = ppStore.proposaldata.length
+  ppStore.proposaldata.forEach((pp:any) => {
+    effs.add(pp.effdat)
+  })
+  let txt = `${B.format.valueWithUnits(pCount, "Proposal")}`
+  if (pCount > 0) txt += `,  ${B.format.valueWithUnits(effs.size, "Eff Date")}`
+  return txt
+})
 function getUnreadMessageCounts():string {
   if (msgStore.working) return msgStore.working
   if (msgStore.messages.length == 0) return "None"
@@ -107,7 +109,7 @@ function getCensusCount():string {
         icon="file-pdf_"
         :working="ppStore.working"
         shortname="Proposals"
-        :longname="getProposalsCount()" />
+        :longname="proposalsCount" />
     <SidebarItem @click="pageStore.page = 'MSGS'" :current="pageStore.page == 'MSGS'"
         :badge="msgStore.unreadCount()"
         icon="envelope_"

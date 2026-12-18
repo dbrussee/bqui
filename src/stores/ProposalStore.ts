@@ -9,49 +9,47 @@ import { appUserStore } from "./AppUserStore";
 import type { Iquote } from "@/types";
 
 export const proposalStore = defineStore("proposalStore", () => {
-  const proposaldata = ref<any>({})
+  const proposaldata = ref<any>([])
   const currentProposal = ref<any>(null)
   const meta = ref<any>(null);
   const issue = ref<any>(null)
   const working = ref<any>(null)
 
   function findProposal(id:number):any {
-    for (const key of Object.keys(proposaldata.value)) {
-      const array = proposaldata.value[key]
-      const match = array.find((proposal:any) => {
-        return proposal.id == id
-      })
-      if (match) return match
-    }
+    if (proposaldata.value == null) return null
+    const match = proposaldata.value.find((proposal:any) => {
+      return proposal.id == id
+    })
+    if (match) return match
     return null
   }
   async function getProposals() {
     const savedProposal = currentProposal.value
     currentProposal.value = null
-    proposaldata.value = {}
+    proposaldata.value = []
     const pStore = appProspectStore()
     const uStore = appUserStore()
     if (!pStore.prospect) return
     if (!uStore.user) return
     B.working.set(working, "Loading...")
     const fetcher = new BQAPIFetcher()
-    await fetcher.callHonoAPI(`/proposals/${pStore.prospect.id}`, "GET")
+    await fetcher.callHonoAPI(`/proposalslist/${pStore.prospect.id}`, "GET")
     B.working.clear(working)
-    proposaldata.value = fetcher.resp.eff_dates
+    proposaldata.value = fetcher.resp
     // console.log(JSON.stringify(proposaldata.value, null, 2))
     if (savedProposal && proposaldata.value) {
-      for (const eff of Object.keys(proposaldata.value)) {
-        proposaldata.value[eff].forEach((p:any) => {
-          if (p.id == savedProposal.id) currentProposal.value = {...p}
-        });
+      for (const p of proposaldata.value) {
+        if (p.id == savedProposal.id) currentProposal.value = {...p}
       }
+    } else if (proposaldata.value) {
+      currentProposal.value = {...proposaldata.value[0]}
     }
     // console.dir(proposaldata.value)
   }
   async function createProposal(formData:any) {
     const fetcher = new BQAPIFetcher()
     await fetcher.callHonoAPI(`/proposals`, 'POST', formData)
-    proposaldata.value = fetcher.resp.eff_dates
+    proposaldata.value = fetcher.resp.data
     let newid = fetcher.resp.newId
     if (typeof newid == 'string') newid = parseInt(newid, 10)
     const found = findProposal(newid)
@@ -62,40 +60,39 @@ export const proposalStore = defineStore("proposalStore", () => {
     const fetcher = new BQAPIFetcher()
     await fetcher.callHonoAPI(`/proposals/${id}`, 'DELETE')
     currentProposal.value = null
-    proposaldata.value = fetcher.resp.eff_dates
+    proposaldata.value = fetcher.resp || []
     useToast().addToast(`Proposal successfully deleted`)
-    await getProposals()
+    // await getProposals()
     // const pStore = appProspectStore()
     // if (pStore.prospect) pStore.getProspect(pStore.prospect.id, false);
   }
-  function renameProposal(proposal_id:number, newName:string):void {
+  async function renameProposal(proposal_id:number, newName:string) {
     const body = {
       proposal_id: proposal_id,
       descr: newName
     }
     const fetcher = new BQAPIFetcher()
-    fetcher.callHonoAPI(`/proposals`, 'PUT', body).then(() => {
-      proposaldata.value = fetcher.resp.eff_dates
-      const found = findProposal(proposal_id)
-      currentProposal.value = found
-      useToast().addToast("Proposal successfully renamed")
-    })
+    await fetcher.callHonoAPI(`/proposals`, 'PUT', body)
+    proposaldata.value = fetcher.resp
+    const found = findProposal(proposal_id)
+    currentProposal.value = found
+    useToast().addToast("Proposal successfully renamed")
   }
 
-  async function addQuote(proposal_id:number, qid:string|number) {
+  async function addQuote(pid:number, qid:string|number) {
     if (typeof qid == 'string') qid = parseInt(qid)
     const fetcher = new BQAPIFetcher()
-    await fetcher.callHonoAPI(`/proposal/quote/${proposal_id}/${qid}`, 'PUT')
+    await fetcher.callHonoAPI(`/proposal/quote/${pid}/${qid}`, 'PUT')
     if (fetcher.issue) {
       useToast().addToast(fetcher.issue.message, "warning")
     } else {
-      proposaldata.value = fetcher.resp.eff_dates
-      currentProposal.value = findProposal(proposal_id)
+      proposaldata.value = fetcher.resp
+      currentProposal.value = findProposal(pid)
       const pStore = appProspectStore()
       if (pStore.prospect) {
         const quote = pStore.quotes.find((q:Iquote) => q.id == qid)
         if (!quote.proposals) quote.proposals = []
-        quote.proposals.push({id:proposal_id})
+        quote.proposals.push({id:pid})
       }
     }
     return qid
@@ -107,7 +104,7 @@ export const proposalStore = defineStore("proposalStore", () => {
     if (fetcher.issue) {
       useToast().addToast(fetcher.issue.message, "warning")
     } else {
-      proposaldata.value = fetcher.resp.eff_dates
+      proposaldata.value = fetcher.resp
       currentProposal.value = findProposal(pid)
       const pStore = appProspectStore()
       if (pStore.prospect) {

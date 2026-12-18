@@ -155,7 +155,8 @@ export const appProspectStore = defineStore("appProspectStore", () => {
 
   const originalProspect:any = ref("No Prospect Yet")
   async function getProspect(pid: number, registerRecent: boolean = false) {
-    proposalStore().proposaldata = {}
+    proposalStore().currentProposal = null
+    proposalStore().proposaldata = []
     prospect.value = null;
     quotes.value.length = 0;
     issue.value = {}

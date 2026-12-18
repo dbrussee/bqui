@@ -1,6 +1,6 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
-import { ref, computed, nextTick, toRaw } from 'vue'
+import { ref, computed, nextTick, toRaw, provide } from 'vue'
 import BInfo from './BInfo.vue';
 
 const tableRef = ref<HTMLTableElement | null>(null)
@@ -81,6 +81,23 @@ const doPick = (isDouble:boolean, row:any, ri?:number, col?:IColumn, ci?:number)
       if (props.config['onDblpick']) props.config.onDblpick(row, ri, col, ci)
   }
 }
+const pickRowNumber = (rn:number) => {
+  if (props.rows.length > rn) {
+    doPick(false, props.rows[rn])
+  }
+}
+const pickRowItem = (r:any) => {
+  if (r == null) {
+    doPick(false, null)
+  } else {
+    props.rows.forEach((test:any, rn:number) => {
+      if (test.id == r.id) pickRowNumber(rn)
+    })
+  }
+}
+defineExpose({
+  pickRowNumber, pickRowItem
+})
 const handleTableBodyClick = (event:MouseEvent, isDouble:boolean) => {
   event.stopImmediatePropagation()
   event.preventDefault()

@@ -1,6 +1,6 @@
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
-import { inject, useId, ref } from 'vue'
+import { inject, useId, ref, computed } from 'vue'
 import type { Ref } from 'vue'
 import { B } from '@/composables/BUtils';
 import BButton from '@/components/B/BButton.vue';
@@ -12,7 +12,7 @@ import { appProspectStore } from '@/stores/ProspectStore';
 const pStore = appProspectStore()
 import { proposalStore } from '@/stores/ProposalStore.ts';
 const ppStore = proposalStore()
-if (!ppStore.proposaldata) ppStore.proposaldata = {}
+if (!ppStore.proposaldata) ppStore.proposaldata = []
 import { appUserStore } from '@/stores/AppUserStore';
 const uStore = appUserStore()
 import BTable from '@/components/B/BTable.vue';
@@ -73,13 +73,13 @@ const proposalsHandler = {
     const eff = B.format.dateMMDDYYYY(localQuote.value.effdat)
     if (!newname) {
       newname = B.format.effdat(localQuote.value.effdat) + " Proposal"
-      if (ppStore.proposaldata) {
-        if (ppStore.proposaldata[eff]) { // Find the eff date
-          if (ppStore.proposaldata[eff].length > 0) {
-            newname += ` #${ppStore.proposaldata[eff].length + 1}`
-          }
-        }
-      }
+      // if (ppStore.proposaldata) {
+      //   if (ppStore.proposaldata[eff]) { // Find the eff date
+      //     if (ppStore.proposaldata[eff].length > 0) {
+      //       newname += ` #${ppStore.proposaldata[eff].length + 1}`
+      //     }
+      //   }
+      // }
     }
     const formData = {
       prospect_id: pStore.prospect.id,
@@ -136,6 +136,11 @@ const handler = {
 
 }
 
+const proposalsList = computed(() => {
+  return ppStore.proposaldata.filter((p:any) => {
+    return p.effdat == localQuote?.value.effdat
+  })
+})
 </script>
 
 <template><!-- Post-INPROG status of any kind -->
@@ -179,7 +184,7 @@ const handler = {
   </table>
 
   <!-- <div class="titlebar">{{ B.format.effdat(localQuote?.effdat) }} Proposals Containing Quote #{{ localQuote?.id }}</div> -->
-  <BTable :config="cfgProposals" :rows="ppStore.proposaldata[localQuote.effdat]" v-if="localQuote">
+  <BTable :config="cfgProposals" :rows="proposalsList" v-if="localQuote">
     <template #column_status="{row, setStyle}">
       <BIcon :icon="B.statusIcon(row.status)">{{ formatStatusCell(row, setStyle) }}</BIcon>
     </template>

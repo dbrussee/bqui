@@ -9,17 +9,37 @@ import { appProspectStore } from '@/stores/ProspectStore';
 const pStore = appProspectStore()
 import { proposalStore } from '@/stores/ProposalStore';
 const ppStore = proposalStore()
-import { computed, onMounted, ref, useId, watch } from 'vue';
+import { computed, onMounted, onUpdated, ref, useId, watch } from 'vue';
 import BTable from '@/components/B/BTable.vue';
 import BIcon from '@/components/B/BIcon.vue';
 import BPrompt from '@/components/B/BPrompt.vue';
 import type { Iquote } from '@/types';
 import BCheckbox from '@/components/B/BCheckbox.vue';
 
-watch(() => pStore.prospect, () => {
-  proposalHandler.availableQuotes.value = []
-  }
-)
+const cfgProposalsList = ref({
+  pickedRow: null as any, // Starts off this way but changes when picked
+  onPick: (row:any, ri:number, col:any, ci:number) => {
+    cfgAddQuoteList.value.pickedRow = null
+    ppStore.currentProposal = row
+    cfgProposalsList.value.pickedRow = row
+  },
+  onDblpick: (row:any) => {
+
+  },
+  heading: 'Active Proposals',
+  height: "8em",
+  width: "calc(100vw - 200px - 1em)",
+  no_rows_text: "No proposals",
+  help: null,
+  columns: [
+    { id: "id", heading: "ID", width: "4em", flags: "R" },
+    { id: "effdat", heading: "Effective", width: "5em" },
+    { id: "selected", heading: "Selected", width: "7em" },
+    { id: "status", heading: "Status", width: "8em" },
+    { id: "descr", heading: "Name" },
+  ]
+})
+
 const cfgAddQuoteList = ref({
   pickedRow: null,
   onPick: (row:any, ri:number, col:any, ci:number) => {
@@ -32,14 +52,13 @@ const cfgAddQuoteList = ref({
     proposalHandler.toggleQuote(row)
   },
   heading: 'Available Quotes',
-  height: "calc(100vh - 13.8em)",
-  width: "calc(100vw - 200px - 10em - 1.8em)",
-  no_rows_text: "No available quotes",
-  help: `Only quotes matching the proposal effective date and are not In Progress or Expired are available.`,
-  // pickedRowNumber: -1,
+  height: "calc(100vh - 21.5em)",
+  width: "calc(100vw - 200px - 1em)",
+  no_rows_text: "No available quotes in selected proposal",
+  help: `Available quotes:<ul><li>Match the proposal effective date</li><li>Are not In Progress</li><li>Are not Expired</li></ul>`,
   columns: [
     { id: "id", heading: "Quote", width: "4em", flags: "R" },
-    { id: "extra", heading: "", width: ".1em", flags: "C" },
+    { id: "extra", heading: "", width: "1.8em", flags: "C" },
     { id: "nonstd", heading: "Design", width: "5em", flags: "C" },
     { id: "funding", heading: "Fund", width: "3em", flags: "C", cellclass: "mono" },
     { id: "product", heading: "Product", width: "5.5em", cellclass: "mono" },
@@ -70,14 +89,15 @@ const quotesSummary = computed(() => {
     ready: "",
     icon:""
   }
-  if (!ppStore.currentProposal) return rslt
-  const total = ppStore.currentProposal.quotes.length
+  const picked = ppStore.currentProposal
+  if (!picked) return rslt
+  const total = picked.quotes.length
   if (total == 0) {
     rslt.total = "No Quotes"
     return rslt
   }
   const totalText = B.format.valueWithUnits(total, "quote")
-  const notReadyCount = ppStore.currentProposal.quotes.filter((q:Iquote) => {
+  const notReadyCount = picked.quotes.filter((q:Iquote) => {
     return q.status != 'READY'
   }).length
   let readyText = ""
@@ -117,10 +137,10 @@ const monthsRange = computed(() => {
   const today = new Date();
 
   // 1. Start on the 1st of the month, 3 months prior
-  const startDate = new Date(today.getFullYear(), today.getMonth() - 3, 1);
+  const startDate = new Date(today.getFullYear(), today.getMonth() - 2, 1);
 
   // 2. End 18 months past today (adjusting to cover that full month)
-  const endDate = new Date(today.getFullYear(), today.getMonth() + 18, 1);
+  const endDate = new Date(today.getFullYear(), today.getMonth() + 12, 1);
 
   // 3. Loop and push each month into the array
   const currentDate = new Date(startDate);
@@ -140,15 +160,16 @@ const formatStatusCell = (row:any, setStyle:any) => {
 }
 
 const isInProposalIcon = (row:Iquote) => {
-  if (!ppStore.currentProposal) return ""
+  const picked = ppStore.currentProposal
+  if (!picked) return ""
   if (row.extra == "Y") {
-    if (ppStore.currentProposal.status != 'INPROG') {
+    if (picked.status != 'INPROG') {
       return "#silver solid square-check"
     } else {
       return "#green solid square-check"
     }
   } else {
-    if (ppStore.currentProposal.status != 'INPROG') {
+    if (picked.status != 'INPROG') {
       return "#silver solid ban"
     } else {
       return "square"
@@ -161,10 +182,24 @@ const proposalHandler = {
   quote_options_id: useId(),
   previewId: useId(),
   model: ref<any>({ effdat:"", descr:"", prospect_id:pStore.prospect?.id }),
-  availableQuotes: ref<any[]>([]),
-  rename(newname:string) {
+  availableQuotes: computed(() => {
+    const picked = ppStore.currentProposal
+    if (!picked) return []
+    return pStore.quotes.filter((q:Iquote) => {
+      const qeff = B.format.effdat(q.effdat)
+      const peff = B.format.effdat(picked.effdat)
+      const alreadyInList = picked.quotes.find((pq:any) => {
+        return q.id == pq.id
+      })
+      q.extra = alreadyInList ? "Y" : "N"
+      return qeff == peff
+        && 'INPROG,EXPIRED,ENROLLED'.indexOf(q.status) < 0
+    }) || []
+  }),
+  async rename(newname:string) {
     if (newname == '') return
-    ppStore.renameProposal(ppStore.currentProposal.id, newname)
+    await ppStore.renameProposal(ppStore.currentProposal.id, newname)
+    btableProposals.value?.pickRowItem(ppStore.currentProposal)
   },
   async create() {
     if (this.model.value.effdat == '') return
@@ -177,42 +212,32 @@ const proposalHandler = {
       this.model.value.descr = descr
     }
     ppStore.currentProposal = await ppStore.createProposal(this.model.value)
-    this.pickProposal()
+    btableProposals.value?.pickRowItem(ppStore.currentProposal)
 
     this.model.value.effdat = ''
     this.model.value.descr = ''
     B.popup.close(this.id)
   },
-  delete() {
-    ppStore.deleteProposal(ppStore.currentProposal.id)
-  },
-  pickProposal() {
-    this.availableQuotes.value = []
-    this.availableQuotes.value = pStore.quotes.filter((q:Iquote) => {
-      const qeff = B.format.effdat(q.effdat)
-      const peff = B.format.effdat(ppStore.currentProposal.effdat)
-      const alreadyInList = ppStore.currentProposal.quotes.find((pq:any) => {
-        return q.id == pq.id
-      })
-      q.extra = alreadyInList ? "Y" : "N"
-      return qeff == peff
-        && 'INPROG,EXPIRED,ENROLLED'.indexOf(q.status) < 0
-    })
+  async delete() {
+    await ppStore.deleteProposal(ppStore.currentProposal.id)
+    if (ppStore.proposaldata.length > 0) {
+      btableProposals.value?.pickRowNumber(0)
+    } else {
+      // proposalHandler.availableQuotes.value = []
+    }
   },
   async toggleQuote(quote_row:any) {
-    if (ppStore.currentProposal.status != 'INPROG') return
+    const picked = ppStore.currentProposal
+    if (picked.status != 'INPROG') return
     if (!quote_row.id || quote_row.id == '') return
     if (quote_row.extra == 'Y') { // It's on the list
       quote_row.extra = "N"
-      await ppStore.removeQuote(ppStore.currentProposal.id, quote_row.id)
-      // if (cfgQuotesList.value.pickedRow) {
-      //   if (cfgQuotesList.value.pickedRow.id == quote_row.id) {
-      //     cfgQuotesList.value.pickedRow = null
-      //   }
-      // }
+      await ppStore.removeQuote(picked.id, quote_row.id)
+      btableProposals.value?.pickRowItem(ppStore.currentProposal)
     } else {
       quote_row.extra = "Y"
-      await ppStore.addQuote(ppStore.currentProposal.id, quote_row.id)
+      await ppStore.addQuote(picked.id, quote_row.id)
+      btableProposals.value?.pickRowItem(ppStore.currentProposal)
     }
   },
   showOptions() {
@@ -220,92 +245,75 @@ const proposalHandler = {
   }
 }
 
-const setCurrent = (effmonth:string, index:number) => {
-  ppStore.currentProposal = ppStore.proposaldata[effmonth][index]
-  proposalHandler.pickProposal()
-}
+const btableProposals = ref<InstanceType<typeof BTable> | null>(null)
 onMounted(() => {
-  if (ppStore.currentProposal) proposalHandler.pickProposal()
+  if (ppStore.currentProposal) {
+    if (cfgProposalsList.value.pickedRow == null || (cfgProposalsList.value.pickedRow.id != ppStore.currentProposal.id)) {
+      btableProposals.value?.pickRowItem(ppStore.currentProposal)
+    }
+  }
 })
+onUpdated(() => {
+  if (ppStore.currentProposal) {
+    if (cfgProposalsList.value.pickedRow == null || (cfgProposalsList.value.pickedRow.id != ppStore.currentProposal.id)) {
+      btableProposals.value?.pickRowItem(ppStore.currentProposal)
+    }
+  }
+})
+const getQuoteCount = (row:any, setStyle:any) => {
+  setStyle((td:HTMLTableCellElement) => {
+    td.style.color = row.quotes.length == 0 ? 'red' : ''
+  })
+  return B.format.valueWithUnits(row.quotes.length, 'quote')
+}
 </script>
 
 <template>
-  <div class="proposal_list">
-    <BButton class="action" style="width: 150px;" icon="square-plus_" @click="B.popup.showModal(proposalHandler.id)">New Proposal&hellip;</BButton>
-    <div v-if="uStore && ppStore && ppStore.proposaldata">
-      <div v-if="ppStore && ppStore.proposaldata && Object.keys(ppStore.proposaldata).length == 0" style="width: 100%; text-align: center; color: silver">No Proposals</div>
-      <template v-for="m of monthsRange" :key="m">
-        <div class="effdat-title info" v-if="ppStore && ppStore.proposaldata && ppStore.proposaldata[m]" >- {{ B.format.effdat(m) }} -</div>
-        <div v-for="(pp, index) of ppStore.proposaldata[m]" :key="index"
-          :class="pp.id == ppStore.currentProposal?.id ? 'proposal-item picked' : 'proposal-item'"
-          @click="setCurrent(m, index as number)">
-          {{ ppStore.proposaldata[m][index].descr }}<br/>
-          <span :style="{'font-size': '.8em', 'color': ppStore.proposaldata[m][index].quotes.length == 0 ? 'red' : ''}">
-            <BIcon :icon="B.statusIcon(ppStore.proposaldata[m][index].status)"/>
-            {{ B.format.valueWithUnits(ppStore.proposaldata[m][index].quotes.length, "quote") }}</span>
-        </div>
-      </template>
-    </div>
-  </div>
-  <!-- <div v-else class="proposal_list">
-    You have no proposals.
-  </div> -->
-  <div class="proposal">
-    <table class="form-table" style="margin-bottom: .5em; width: calc(100vw - 200px - 12em);">
-      <tbody>
-        <tr><th style="width: 10em;">Effective:</th>
-          <td>{{ B.format.effdat(ppStore.currentProposal?.effdat) }}</td>
-          <th style="width: 7em;">Proposal ID:</th>
-          <td>{{ ppStore.currentProposal?.id }}</td>
-          <td style="width: 15em">
-            <span v-if="ppStore.currentProposal" style="float: right">Proposal Status: <BIcon :icon="B.statusIcon(ppStore.currentProposal?.status)">{{ B.codeToText.quoteStatus(ppStore.currentProposal?.status) }}</BIcon></span>
-          </td>
-          </tr>
-        <tr><th>Proposal Name:</th>
-          <td colspan="4">{{ ppStore.currentProposal?.descr }}
-            <BPrompt required v-if="ppStore.currentProposal" @change="proposalHandler.rename" :text="ppStore.currentProposal?.descr" prompt="Proposal Name"/>
-          </td>
-        </tr>
-        <tr><th>Quote Summary:</th>
-          <td colspan="3">{{ quotesSummary.total }}
-            {{ quotesSummary.ready == '' ? '' : ' - ' }}
-            <BIcon v-if="quotesSummary.icon != ''" :icon="quotesSummary.icon"/>{{ quotesSummary.ready }}
-          </td>
-          <td style="text-align: right;">
-            <BConfirm v-if="ppStore.currentProposal?.quotes.length == 0" class="anchor" pos="B2L" icon="#red trash-can_" @confirm="proposalHandler.delete">Delete Proposal?
-              <template #message>
-                Delete this proposal?
-                <p style='color:red'>This cannot be undone</p>
-              </template>
-            </BConfirm>&nbsp;
+  <BTable ref="btableProposals" :config="cfgProposalsList" :rows="ppStore.proposaldata || []">
+    <template #column_effdat="{row}">{{ B.format.effdat(row.effdat) }}</template>
+    <template #column_selected="{row, setStyle}">{{ getQuoteCount(row, setStyle) }}</template>
+    <template #column_status="{row}"><BIcon :icon="B.statusIcon(row.status)" />{{ B.codeToText.quoteStatus(row.status) }}</template>
 
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <BTable :config="cfgAddQuoteList" :rows="proposalHandler.availableQuotes.value || []">
-      <template #column_extra="{row}"><BIcon :icon="isInProposalIcon(row)"></BIcon></template>
-      <template #column_product="{row}">{{ row.qtype }} {{ row.rlob }}</template>
-      <template #column_status="{row, setStyle}"><BIcon :icon="B.statusIcon(row.status)">{{ formatStatusCell(row, setStyle) }}</BIcon></template>
-      <template #column_nonstd="{row}">
-        <span :class="{
-          'nonstdY': row.nonstd == 'Y',
-          'nonstdC': row.nonstd == 'C'}"
-        >{{ B.codeToText.nonstd(row.nonstd) }}</span>
-      </template>
-      <template #footer>
-        <BButton @click="proposalHandler.toggleQuote(cfgAddQuoteList.pickedRow)"
-          gapright
-          class="anchor"
-          :disabled="!cfgAddQuoteList.pickedRow"
-          icon="solid up-down"
-        >Toggle</BButton>
-        <BButton @click="proposalHandler.showOptions()" :disabled="quotesSummary.counts.total == 0" icon="file-pdf_" class="modern" gapleft gapright>Generate PDF...</BButton>
-        <BConfirm class="modern" :disabled="quotesSummary.counts.total == 0 || quotesSummary.counts.not_ready > 0" icon="thumbs-up_" pos="T">Enroll Proposal?</BConfirm>
-      </template>
-    </BTable>
+    <template #footer>
+      <BButton gapright class="action" style="width: 150px;" icon="square-plus_" @click="B.popup.showModal(proposalHandler.id)">New Proposal&hellip;</BButton>
+      <BPrompt required v-if="ppStore.currentProposal" pos="B2R" @change="proposalHandler.rename" :text="ppStore.currentProposal?.descr" :prompt="`Rename Proposal #${ppStore.currentProposal.id}`">Rename...</BPrompt>
+      <BButton @click="proposalHandler.showOptions()" :disabled="quotesSummary.counts.total == 0" icon="file-pdf_" class="modern" gapleft gapright>Generate PDF...</BButton>
+      <BConfirm class="modern" :disabled="quotesSummary.counts.total == 0 || quotesSummary.counts.not_ready > 0" icon="thumbs-up_" pos="T">Enroll Proposal?</BConfirm>
+      <BConfirm style="float: right;" gapleft
+          :disabled="!ppStore.currentProposal || ppStore.currentProposal.quotes.length > 0"
+          pos="B2L"
+          icon="#red trash-can_"
+          @confirm="proposalHandler.delete"
+        >Delete?
+        <template #message>
+          Delete this proposal?
+          <p style='color:red'>This cannot be undone</p>
+        </template>
+      </BConfirm>
 
-  </div>
+    </template>
+  </BTable>
+
+  <BTable :config="cfgAddQuoteList" :rows="proposalHandler.availableQuotes.value" style="margin-top: 1em;">
+    <template #column_extra="{row}"><BIcon :icon="isInProposalIcon(row)"></BIcon></template>
+    <template #column_product="{row}">{{ row.qtype }} {{ row.rlob }}</template>
+    <template #column_status="{row, setStyle}"><BIcon :icon="B.statusIcon(row.status)">{{ formatStatusCell(row, setStyle) }}</BIcon></template>
+    <template #column_nonstd="{row}">
+      <span :class="{
+        'nonstdY': row.nonstd == 'Y',
+        'nonstdC': row.nonstd == 'C'}"
+      >{{ B.codeToText.nonstd(row.nonstd) }}</span>
+    </template>
+    <template #footer>
+      <BButton @click="proposalHandler.toggleQuote(cfgAddQuoteList.pickedRow)"
+        gapright
+        class="anchor"
+        :disabled="!cfgAddQuoteList.pickedRow"
+        icon="solid up-down"
+      >Toggle</BButton>
+    </template>
+  </BTable>
+
   <dialog :id="proposalHandler.id">
     <div class="titlebar">New Proposal</div>
     <table class="form-table">
