@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ref } from 'vue';
 import { appProspectStore } from '@/stores/ProspectStore'
+import { appPageStore } from '@/stores/PageStore';
 
 // Reference to the actual native HTML element
 const popRef = ref<HTMLDialogElement | null>(null);
@@ -16,6 +17,7 @@ export function useNewProspectPopup() {
     if (appProspectStore().prospWorking != null) return
     await appProspectStore().createProspect(data).then(() => {
       closeNewProspect()
+      appPageStore().setPage('PROSPECT')
     });
   }
 

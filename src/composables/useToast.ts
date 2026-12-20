@@ -39,14 +39,14 @@ export function useToast() {
     toasts.value = toasts.value.filter((toast) => toast.id !== id)
   }
   const lockToast = (id: number) => {
-    console.log(`Trying to lock Toast ID ${id}`)
+    // console.log(`Trying to lock Toast ID ${id}`)
     const toast = findToast(id)
     if (toast) {
-      console.log("Found Toast:", toast)
+      // console.log("Found Toast:", toast)
       toast.duration = 0
-      console.log(`Locked Toast ID ${id}`)
+      // console.log(`Locked Toast ID ${id}`)
     } else {
-      console.log(`Could not find Toast ID ${id}`)
+      // console.log(`Could not find Toast ID ${id}`)
     }
   }
 

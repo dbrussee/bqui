@@ -8,7 +8,7 @@ const { popRef, closeNewProspect, createProspect } = useNewProspectPopup()
 import { reactive } from 'vue'
 
 const prosp = reactive({
-  name: "New Prospect",
+  name: "",
   addr1: "", addr2: "", city: "", state_cd: "NC", zip_cd: "", county: null,
   size_cd: "", group_type: "", subs_estimate: 1,
   contact: "", phone: "", email: ""
@@ -38,7 +38,7 @@ const prosp = reactive({
       <div class="buttonbar">
         <span v-if="pStore.isProspectDirty || pStore.censusDirty" style="float:left; color:red">You will lose unsaved changes!</span>
         <BButton :disabled="pStore.prospWorking != null" type="button" class="anchor" icon="#red solid x" @click="closeNewProspect()">Cancel</BButton>&nbsp;
-        <BButton :disabled="pStore.prospWorking != null" type="submit" class="action" icon="square-plus_">Create Prospect</BButton>
+        <BButton :disabled="prosp.name == '' || pStore.prospWorking != null" type="submit" class="action" icon="square-plus_">Create Prospect</BButton>
       </div>
     </form>
   </dialog>

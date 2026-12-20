@@ -89,7 +89,7 @@ export const appProspectStore = defineStore("appProspectStore", () => {
   async function deleteProspect() {
     const fetcher = new BQAPIFetcher()
     if (!prospect.value) return
-    proposalStore().proposaldata = {}
+    proposalStore().proposaldata = []
     const pid = prospect.value.id
     B.working.set(prospWorking, "Deleting...");
     fetcher.callAPI(`/prospects/${pid}`, "DELETE").then(() => {
@@ -299,6 +299,7 @@ export const appProspectStore = defineStore("appProspectStore", () => {
       if (!userStore.user) return
       if (!userStore.user.recents) userStore.user.recents = []
       userStore.user.recents.unshift({pid: prospect.value.id, name: prospect.value.name})
+      originalProspect.value = justProspectData(prospect.value)
       useToast().addToast(`Prospect ID ${prospect.value.id} created`, "success")
     }
     meta.value = fetcher.meta

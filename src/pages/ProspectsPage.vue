@@ -11,7 +11,7 @@ const uStore = appUserStore()
 import { appPageStore } from "@/stores/PageStore.ts";
 const pageStore = appPageStore()
 import { B } from "@/composables/BUtils";
-import { useId, toRaw } from "vue";
+import { useId, toRaw, computed } from "vue";
 import BIcon from "@/components/B/BIcon.vue";
 import BButton from "@/components/B/BButton.vue";
 import BConfirm from "@/components/B/BConfirm.vue";
@@ -53,33 +53,59 @@ function getCensusCount():string {
         gtotal += sub.deps.length
       })
       if (gtotal == pStore.prospect.census.length) {
-        msg = `${gtotal} ${B.format.plural(gtotal, 'Sub')}`
+        msg = `${gtotal} ${B.format.valueWithUnits(gtotal, 'Sub')}`
       } else {
-        msg = `${pStore.prospect.census.length} ${B.format.plural(pStore.prospect.census.length, 'Sub')}, ${gtotal} Total`
+        const subs = B.format.valueWithUnits(pStore.prospect.census.length, "Sub")
+        const mems = B.format.valueWithUnits(gtotal, "Member")
+        msg = `${subs}, ${mems}`
       }
     }
+
   }
-  // if (prospectStore.censusDirty) msg += " <i class='fa-solid fa-floppy-disk' style='color: red; font-size: 1.2em;' />"
   return msg
 }
 function getProspectQuotes():string {
   if (!pStore.prospect?.id) return "No Prospect"
   if (pStore.prospWorking != null) return pStore.prospWorking as string
   const distinctCount = new Set(pStore.quotes.map(item => item.effdat)).size;
-  return `${B.format.valueWithUnits(pStore.quotes.length, "Quote")}, ${B.format.valueWithUnits(distinctCount, 'Eff Date')}`
+  if (distinctCount == 1) {
+    const eff = B.format.effdat(pStore.quotes[0].effdat)
+    return `${B.format.valueWithUnits(pStore.quotes.length, "Quote")} for ${eff}`
+  } else {
+    return `${B.format.valueWithUnits(pStore.quotes.length, "Quote")}, ${B.format.valueWithUnits(distinctCount, 'Eff Date')}`
+  }
 }
 
-function getProposalsCount():string {
+const proposalsCount = computed(() => {
   if (!pStore.prospect?.id) return "No Prospect"
-  if (!ppStore.proposaldata) return "None"
-  const effCount = Object.keys(ppStore.proposaldata).length
-  let pCount = 0
-  for (const eff of Object.keys(ppStore.proposaldata)) {
-    const node = ppStore.proposaldata[eff]
-    pCount += node.length
+  if (!ppStore.proposaldata) return "No Proposals"
+  const effs:string[] = []
+  const pCount = ppStore.proposaldata.length
+  ppStore.proposaldata.forEach((pp:any) => {
+    const eff = B.format.effdat(pp.effdat) as string
+    if (!effs.includes(eff)) effs.push(eff)
+  })
+  let txt = `${B.format.valueWithUnits(pCount, "Proposal")}`
+  if (effs.length == 1) {
+    txt += ` for ${B.format.effdat(effs[0])}`
+  } else {
+    txt += `,  ${effs.length} Eff Dates}`
   }
-  return `${effCount} ${B.format.plural(effCount, "Eff Date")}, ${pCount} ${B.format.plural(pCount, "Proposal")}`
+  return txt
+})
+
+function getBookmarkIcon():string {
+  if (!uStore.user) return "#orange bookmark_"
+  if (!pStore.prospect) return "#orange bookmark_"
+  if (!pStore.prospect.id) return "#orange bookmark_"
+  if (pStore.isCurrentlyFavorite()) return "#orange solid bookmark_"
+  return "#gold bookmark_"
 }
+const fave = (pid: number, isFavorite: boolean) => {
+  if (pid) {
+    pStore.setFavorite(pid, isFavorite);
+  }
+};
 
 </script>
 
@@ -107,7 +133,10 @@ function getProposalsCount():string {
   </div>
   <div class="fieldset-container">
     <div v-if="pStore.prospect && pStore.prospect">
-      <div class="titlebar">Prospect Details #{{ pStore.prospect.id }}</div>
+      <div class="titlebar">
+        <BIcon v-if="pStore.prospect" :icon="getBookmarkIcon()"
+                @click="fave(pStore.prospect.id, !pStore.isCurrentlyFavorite())">
+        </BIcon>Prospect Details #{{ pStore.prospect.id }}</div>
       <form @submit.prevent.stop="handler.save()" style="width:100%">
         <button type="submit" hidden></button>
         <table class="form-table" style="width: 100%">
@@ -162,7 +191,7 @@ function getProposalsCount():string {
           <tr><td colspan="2">&nbsp;</td></tr>
           <tr><th>Census:</th><td>[ <BIcon :icon="pStore.censusDirty ? '#red solid people-group' : 'solid people-group'" @click="pageStore.setPage('CENSUS')"> ] {{ getCensusCount() }}</BIcon></td></tr>
           <tr><th>Quotes:</th><td>[ <BIcon icon='solid quote-right' @click="pageStore.setPage('QUOTES')"> ] {{ getProspectQuotes() }}</BIcon></td></tr>
-          <tr><th>Proposals:</th><td>[ <BIcon icon='file-pdf' @click="pageStore.setPage('PROPOSALS')"> ] {{ getProposalsCount() }}</BIcon></td></tr>
+          <tr><th>Proposals:</th><td>[ <BIcon icon='file-pdf' @click="pageStore.setPage('PROPOSALS')"> ] {{ proposalsCount }}</BIcon></td></tr>
         </tbody>
       </table>
     </div>

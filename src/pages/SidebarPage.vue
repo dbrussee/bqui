@@ -31,18 +31,28 @@ function getProspectQuotes():string {
   if (!pStore.prospect?.id) return "No Prospect"
   if (pStore.prospWorking != null) return pStore.prospWorking as string
   const distinctCount = new Set(pStore.quotes.map(item => item.effdat)).size;
-  return `${B.format.valueWithUnits(pStore.quotes.length, "Quote")}, ${B.format.valueWithUnits(distinctCount, 'Eff Date')}`
+  if (distinctCount == 1) {
+    const eff = B.format.effdat(pStore.quotes[0].effdat)
+    return `${B.format.valueWithUnits(pStore.quotes.length, "Quote")} for ${eff}`
+  } else {
+    return `${B.format.valueWithUnits(pStore.quotes.length, "Quote")}, ${B.format.valueWithUnits(distinctCount, 'Eff Date')}`
+  }
 }
 const proposalsCount = computed(() => {
   if (!pStore.prospect?.id) return "No Prospect"
   if (!ppStore.proposaldata) return "No Proposals"
-  const effs = new Set()
+  const effs:string[] = []
   const pCount = ppStore.proposaldata.length
   ppStore.proposaldata.forEach((pp:any) => {
-    effs.add(pp.effdat)
+    const eff = B.format.effdat(pp.effdat) as string
+    if (!effs.includes(eff)) effs.push(eff)
   })
   let txt = `${B.format.valueWithUnits(pCount, "Proposal")}`
-  if (pCount > 0) txt += `,  ${B.format.valueWithUnits(effs.size, "Eff Date")}`
+  if (effs.length == 1) {
+    txt += ` for ${B.format.effdat(effs[0])}`
+  } else {
+    txt += `,  ${effs.length} Eff Dates}`
+  }
   return txt
 })
 function getUnreadMessageCounts():string {
@@ -72,9 +82,11 @@ function getCensusCount():string {
         gtotal += sub.deps.length
       })
       if (gtotal == pStore.prospect.census.length) {
-        msg = `${gtotal} ${B.format.plural(gtotal, 'Sub')}`
+        msg = `${gtotal} ${B.format.valueWithUnits(gtotal, 'Sub')}`
       } else {
-        msg = `${pStore.prospect.census.length} ${B.format.plural(pStore.prospect.census.length, 'Sub')}, ${gtotal} Total`
+        const subs = B.format.valueWithUnits(pStore.prospect.census.length, "Sub")
+        const mems = B.format.valueWithUnits(gtotal, "Member")
+        msg = `${subs}, ${mems}`
       }
     }
   }

@@ -276,7 +276,8 @@ const getQuoteCount = (row:any, setStyle:any) => {
 
     <template #footer>
       <BButton gapright class="action" style="width: 150px;" icon="square-plus_" @click="B.popup.showModal(proposalHandler.id)">New Proposal&hellip;</BButton>
-      <BPrompt required v-if="ppStore.currentProposal" pos="B2R" @change="proposalHandler.rename" :text="ppStore.currentProposal?.descr" :prompt="`Rename Proposal #${ppStore.currentProposal.id}`">Rename...</BPrompt>
+      <BPrompt required :disabled="!ppStore.currentProposal" pos="B2R" @change="proposalHandler.rename" :text="ppStore.currentProposal?.descr" :prompt="`Rename Proposal #${ppStore.currentProposal?.id}`">Rename...</BPrompt>
+      &nbsp;&nbsp;
       <BButton @click="proposalHandler.showOptions()" :disabled="quotesSummary.counts.total == 0" icon="file-pdf_" class="modern" gapleft gapright>Generate PDF...</BButton>
       <BConfirm class="modern" :disabled="quotesSummary.counts.total == 0 || quotesSummary.counts.not_ready > 0" icon="thumbs-up_" pos="T">Enroll Proposal?</BConfirm>
       <BConfirm style="float: right;" gapleft

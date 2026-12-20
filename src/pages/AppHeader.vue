@@ -22,12 +22,6 @@ import BInfo from '@/components/B/BInfo.vue';
 import { appStore } from "@/stores/AppStore.ts";
 const app = appStore()
 
-const fave = (pid: number, isFavorite: boolean) => {
-  if (pid) {
-    pStore.setFavorite(pid, isFavorite);
-  }
-};
-
 const favesPopover = ref()
 const recentPopover = ref()
 // const prospect_id = ref("");
@@ -136,14 +130,6 @@ function getProspectName():string {
   return 'Unknown'
 }
 
-function getBookmarkIcon():string {
-  if (!uStore.user) return "#silver bookmark_"
-  if (!pStore.prospect) return "#silver bookmark_"
-  if (!pStore.prospect.id) return "#silver bookmark_"
-  if (pStore.isCurrentlyFavorite()) return "#gold solid bookmark_"
-  return "#gold bookmark_"
-}
-
 const openHistory = () => {
   if (!uStore.user) return
   apiHistoryRef.value?.open()
@@ -196,11 +182,11 @@ const openHistory = () => {
       <table style="width: 100%;">
         <tbody>
           <tr>
-            <td style="text-align: left; color:white;">
+            <!-- <td style="text-align: left; color:white;">
               <BIcon v-if="pStore.prospect" :icon="getBookmarkIcon()"
                 @click="fave(pStore.prospect.id, !pStore.isCurrentlyFavorite())" />
               {{ getProspectName() }}
-            </td>
+            </td> -->
             <td v-if="uStore.user?.id" style="text-align: right;">
               <BPopup class="anchor anchor-in-header" pos="B" icon="solid list-ul_" ref="recentPopover">Recent
                 <template #body>
