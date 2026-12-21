@@ -173,9 +173,9 @@ const proposalsList = computed(() => {
         <th>Vision Plan:</th><td colspan="3" class="anchor" @click="handler.setFamily('VIS')">{{ localQuote.vis_plan }}</td>
       </tr>
       <tr>
-        <th :style="{color:localQuote.descr == '' ? 'red' : ''}">Name:</th>
+        <th>Name:</th>
         <td colspan="3">{{ localQuote.descr }}
-          <BPrompt required @change="updateQuoteName" :text="localQuote.descr" prompt="Quote Name"/>
+          <BPrompt @change="updateQuoteName" :text="localQuote.descr" prompt="Quote Name"/>
         </td>
       </tr>
       <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>

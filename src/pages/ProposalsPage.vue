@@ -34,8 +34,8 @@ const cfgProposalsList = ref({
   columns: [
     { id: "id", heading: "ID", width: "4em", flags: "R" },
     { id: "effdat", heading: "Effective", width: "5em" },
-    { id: "selected", heading: "Selected", width: "7em" },
-    { id: "status", heading: "Status", width: "8em" },
+    { id: "selected", heading: "Selected", width: "6em" },
+    { id: "status", heading: "Proposal Status", width: "9em" },
     { id: "descr", heading: "Name" },
   ]
 })
@@ -52,7 +52,7 @@ const cfgAddQuoteList = ref({
     proposalHandler.toggleQuote(row)
   },
   heading: 'Available Quotes',
-  height: "calc(100vh - 21.5em)",
+  height: "calc(100vh - 20em)",
   width: "calc(100vw - 200px - 1em)",
   no_rows_text: "No available quotes in selected proposal",
   help: `Available quotes:<ul><li>Match the proposal effective date</li><li>Are not In Progress</li><li>Are not Expired</li></ul>`,
@@ -260,18 +260,35 @@ onUpdated(() => {
     }
   }
 })
-const getQuoteCount = (row:any, setStyle:any) => {
+const getQuoteCount = (row:any, rn:number, setStyle:any) => {
   setStyle((td:HTMLTableCellElement) => {
+
+    if (rn > 0) {
+      const prior = ppStore.proposaldata[rn-1] as Iquote
+      const tr = td.closest("tr")
+      tr!.style.borderTop = (prior.effdat != row.effdat) ? '2px solid sienna' : ''
+    }
     td.style.color = row.quotes.length == 0 ? 'red' : ''
   })
   return B.format.valueWithUnits(row.quotes.length, 'quote')
+}
+const formatNameCell = (row:any, setStyle:any) => {
+  setStyle((td:HTMLTableCellElement) => {
+    td.style.color = row.descr == '' ? 'oklch(from currentColor l c h / 0.25)' : ''
+    td.style.fontStyle = row.descr == '' ? 'italic' : ''
+  })
+  if (row.descr == '') {
+    return "Un-Named"
+  } else {
+    return row.descr
+  }
 }
 </script>
 
 <template>
   <BTable ref="btableProposals" :config="cfgProposalsList" :rows="ppStore.proposaldata || []">
     <template #column_effdat="{row}">{{ B.format.effdat(row.effdat) }}</template>
-    <template #column_selected="{row, setStyle}">{{ getQuoteCount(row, setStyle) }}</template>
+    <template #column_selected="{row, rn, setStyle}">{{ getQuoteCount(row, rn, setStyle) }}</template>
     <template #column_status="{row}"><BIcon :icon="B.statusIcon(row.status)" />{{ B.codeToText.quoteStatus(row.status) }}</template>
 
     <template #footer>
@@ -297,6 +314,7 @@ const getQuoteCount = (row:any, setStyle:any) => {
 
   <BTable :config="cfgAddQuoteList" :rows="proposalHandler.availableQuotes.value" style="margin-top: 1em;">
     <template #column_extra="{row}"><BIcon :icon="isInProposalIcon(row)"></BIcon></template>
+    <template #column_descr="{row, setStyle}">{{ formatNameCell(row, setStyle) }}</template>
     <template #column_product="{row}">{{ row.qtype }} {{ row.rlob }}</template>
     <template #column_status="{row, setStyle}"><BIcon :icon="B.statusIcon(row.status)">{{ formatStatusCell(row, setStyle) }}</BIcon></template>
     <template #column_nonstd="{row}">
@@ -305,14 +323,14 @@ const getQuoteCount = (row:any, setStyle:any) => {
         'nonstdC': row.nonstd == 'C'}"
       >{{ B.codeToText.nonstd(row.nonstd) }}</span>
     </template>
-    <template #footer>
+    <!-- <template #footer>
       <BButton @click="proposalHandler.toggleQuote(cfgAddQuoteList.pickedRow)"
         gapright
         class="anchor"
         :disabled="!cfgAddQuoteList.pickedRow"
         icon="solid up-down"
       >Toggle</BButton>
-    </template>
+    </template> -->
   </BTable>
 
   <dialog :id="proposalHandler.id">

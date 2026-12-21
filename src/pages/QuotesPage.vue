@@ -84,7 +84,17 @@ const formatStatusCell = (row:any, setStyle:any, setHtml:any) => {
   }
   setHtml(txt)
 }
-
+const formatNameCell = (row:any, setStyle:any) => {
+  setStyle((td:HTMLTableCellElement) => {
+    td.style.color = row.descr == '' ? 'oklch(from currentColor l c h / 0.25)' : ''
+    td.style.fontStyle = row.descr == '' ? 'italic' : ''
+  })
+  if (row.descr == '') {
+    return "Un-Named"
+  } else {
+    return row.descr
+  }
+}
 const findAndPickQuote = ((qid:number) => {
   const found = pStore.quotes.find((q:Iquote) => {
     return q.id == qid
@@ -169,6 +179,7 @@ const quoteEventHandler = {
 <template>
   <BTable :config="cfgQuotesList" :rows="pStore.quotes">
     <template #column_effdat="{row, rn, setStyle}">{{ formatEffdatCell(row, rn, setStyle) }}</template>
+    <template #column_descr="{row, setStyle}">{{ formatNameCell(row, setStyle) }}</template>
     <template #column_product="{row}"><BIcon :icon="B.codeToText.qtypeIcon(row.qtype)"/>{{ row.rlob }}</template>
     <template #column_status="{row, setStyle, setHtml}"><BIcon :icon="B.statusIcon(row.status)">{{ formatStatusCell(row, setStyle, setHtml) }}</BIcon></template>
     <template #column_nonstd="{row}">

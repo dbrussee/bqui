@@ -47,12 +47,12 @@ const getRlobList = async () => {
 
 </script>
 <template v-if="localQuote && effdatRef">
-  <table class="form-table" style="width: 100%">
+  <table v-if="localQuote" class="form-table" style="width: 100%">
     <tbody>
       <tr><td colspan="4"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
       <tr>
-        <th :style="{color:localQuote.descr == '' ? 'red' : ''}">Name:</th>
-        <td colspan="3"><input :readonly="uStore.isUserReadOnly()" v-model="localQuote.descr" style="width: 25em;" autofocus required></td>
+        <th>Name:</th>
+        <td colspan="3"><input :readonly="uStore.isUserReadOnly()" v-model="localQuote.descr" style="width: 25em;" autofocus></td>
       </tr>
       <tr>
         <th :style="{color: localQuote.effdat ? '': 'red'}">Effective:</th>
@@ -100,12 +100,11 @@ const getRlobList = async () => {
       </tr>
     </tbody>
   </table>
-  <div class="buttonbar">
+  <div class="buttonbar" v-if="localQuote">
     <BButton class="anchor" icon="#red solid x_" @click="handler.close">Close</BButton>&nbsp;
     <BButton
       :disabled="localQuote.effdat == null
         || qStore.working != null
-        || localQuote.descr == ''
         || localQuote.rlob == ''" class="modern" @click="handler.continue">Select Plans...</BButton>
   </div>
 

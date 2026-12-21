@@ -151,9 +151,9 @@ const canSubmit = computed(() => {
 
       <tr><th>Funding:</th><td class="info">{{ B.codeToText.funding(localQuote.funding) }}</td></tr>
       <tr>
-        <th :style="{color:localQuote.descr == '' ? 'red' : ''}">Name:</th>
+        <th>Name:</th>
         <td>{{ localQuote.descr }}
-          <BPrompt required @change="handler.name" :text="localQuote.descr" prompt="Quote Name"/>
+          <BPrompt @change="handler.name" :text="localQuote.descr" prompt="Quote Name"/>
         </td>
       </tr>
       <tr><td colspan="2"><hr style="margin-top:.3em; margin-bottom:.3em;"/></td></tr>
@@ -211,7 +211,7 @@ const canSubmit = computed(() => {
       :disabled="uStore.isUserReadOnly() || localQuote.id < 0"
       tabindex="-1"
       heading="Permanently Delete Quote"
-      icon="trash-can_">
+      icon="trash-can_">Delete?
       <template #message>
         Since this quote has a status of 'In Progress',
         you are allowed to permanently delete it. However:

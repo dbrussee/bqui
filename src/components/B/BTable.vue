@@ -318,7 +318,7 @@ const isPicked = (rowval:any):boolean => {
             <span v-if="cellHtmlMap[`${rn}_${cn}`]" v-html="cellHtmlMap[`${rn}_${cn}`]"></span>
           </td>
         </tr>
-        <tr v-if="(!props.rows || props.rows.length == 0) && props.config.no_rows_text && props.config.no_rows_text != ''" class="no_rows_text">
+        <tr v-if="(!props.rows || props.rows.length == 0) && props.config.no_rows_text && props.config.no_rows_text != ''" class="nohover no_rows_text">
           <td :colspan="props.config.columns.length" :innerHTML="props.config.no_rows_text" />
         </tr>
       </tbody>
@@ -439,18 +439,9 @@ tbody tr {
     color: var(--table-row-picked-text) !important;
   }
 }
-table:not(.nohover) tr:hover {
-    background-color: var(--table-row-picked-bg);
+table:not(.nohover) tr:hover:not(.nohover) {
+    background-color: oklch(from var(--table-row-picked-bg) calc(l + 0.12) c h);
+    /* background-color: var(--table-row-picked-bg); */
     color: var(--table-row-picked-text) !important;
-}
-
-xtbody tr:hover {
-  background-color: var(--table-row-picked-bg);
-  /* background-color: var(--table-row-hover-bg); */
-}
-xtbody tr.picked {
-  background-color: var(--table-row-picked-bg);
-  /* background-color: var(--table-row-picked-bg); */
-  color: var(--table-row-picked-text);
 }
 </style>
